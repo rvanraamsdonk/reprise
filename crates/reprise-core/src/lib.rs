@@ -3,7 +3,9 @@
 //!
 //! Not affiliated with or endorsed by Monogram.
 
+pub mod cubase;
 pub mod device;
+pub mod display;
 pub mod engine;
 pub mod firmware;
 pub mod layout;

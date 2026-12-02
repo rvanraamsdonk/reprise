@@ -75,6 +75,16 @@ enum Command {
     },
     /// Print the built-in profile, as a starting point for your own
     DefaultProfile,
+    /// Write a Cubase MIDI Remote script for a profile
+    ExportCubase {
+        profile: PathBuf,
+        /// MIDI port the computer route sends on
+        #[arg(long, default_value = "Reprise")]
+        midi_out: String,
+        /// Output file; printed when left out
+        #[arg(long)]
+        out: Option<PathBuf>,
+    },
     /// Send a test controller (CC 119, channel 16) twice a second
     MidiPing {
         #[arg(long, default_value = "Reprise")]
@@ -105,9 +115,28 @@ fn main() -> Result<()> {
             print!("{DEFAULT_PROFILE_JSON}");
             Ok(())
         }
+        Command::ExportCubase { profile, midi_out, out } => export_cubase(&profile, &midi_out, out),
         Command::MidiPing { midi_out, seconds } => midi_ping(&midi_out, seconds),
         Command::MidiListen { name, seconds } => midi_listen(&name, seconds),
     }
+}
+
+fn export_cubase(path: &std::path::Path, midi_out: &str, out: Option<PathBuf>) -> Result<()> {
+    let profile = Profile::load(path)?;
+    let port = reprise_core::cubase::port_name(&profile, midi_out);
+    let script = reprise_core::cubase::script(&profile, &port);
+    match out {
+        Some(out) => {
+            std::fs::write(&out, script)?;
+            println!(
+                "Wrote {}. Cubase looks for it in Documents\\{}",
+                out.display(),
+                reprise_core::cubase::script_path().display()
+            );
+        }
+        None => print!("{script}"),
+    }
+    Ok(())
 }
 
 fn midi_ping(midi_out: &str, seconds: u64) -> Result<()> {
@@ -186,9 +215,7 @@ fn handshake(device: &Device, timeout: Duration) -> Result<(VersionInfo, Layout)
             Ok(DeviceEvent::Searching) => println!("Looking for a Monogram Core..."),
             Ok(DeviceEvent::Connected { port }) => println!("Connected on {port}"),
             Ok(DeviceEvent::Message(DeviceMsg::Version(v))) => version = Some(v),
-            Ok(DeviceEvent::Message(DeviceMsg::Layout(root))) => {
-                layout = Some(Layout::from_root(&root))
-            }
+            Ok(DeviceEvent::Message(DeviceMsg::Layout(root))) => layout = Some(Layout::from_root(&root)),
             Ok(DeviceEvent::Disconnected { reason }) => bail!("connection failed: {reason}"),
             Ok(_) => {}
             Err(_) => bail!(
@@ -218,7 +245,7 @@ fn monitor(port: Option<String>, seconds: Option<u64>) -> Result<()> {
     print_layout(&layout);
     println!("Move a control. Ctrl+C to stop.");
     let until = seconds.map(|s| Instant::now() + Duration::from_secs(s));
-    while !stop.load(Ordering::Relaxed) && until.map_or(true, |t| Instant::now() < t) {
+    while !stop.load(Ordering::Relaxed) && until.is_none_or(|t| Instant::now() < t) {
         match device.events().recv_timeout(Duration::from_millis(100)) {
             Ok(DeviceEvent::Message(DeviceMsg::Layout(root))) => {
                 layout = Layout::from_root(&root);
@@ -227,7 +254,9 @@ fn monitor(port: Option<String>, seconds: Option<u64>) -> Result<()> {
             }
             Ok(DeviceEvent::Message(DeviceMsg::Input { events, noop })) => {
                 for e in events {
-                    let Some(module) = layout.module(e.id) else { continue };
+                    let Some(module) = layout.module(e.id) else {
+                        continue;
+                    };
                     let values: Vec<String> = read_controls(module.kind, &e.v)
                         .into_iter()
                         .map(|(name, value)| format!("{name}={value:?}"))
@@ -302,7 +331,7 @@ fn run(
     let mut layout_time: Option<u64> = None;
     let until = seconds.map(|s| Instant::now() + Duration::from_secs(s));
 
-    while !stop.load(Ordering::Relaxed) && until.map_or(true, |t| Instant::now() < t) {
+    while !stop.load(Ordering::Relaxed) && until.is_none_or(|t| Instant::now() < t) {
         let event = match device.events().recv_timeout(Duration::from_millis(100)) {
             Ok(event) => event,
             Err(RecvTimeoutError::Timeout) => continue,

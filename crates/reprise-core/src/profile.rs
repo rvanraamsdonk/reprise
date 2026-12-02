@@ -26,6 +26,10 @@ pub struct Profile {
     pub route: Route,
     #[serde(default)]
     pub modules: Vec<ModuleBinding>,
+    /// Program file names (such as "Cubase14.exe") that bring this profile
+    /// up when they come to the front.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub apps: Vec<String>,
 }
 
 /// Where a profile's MIDI is produced.
@@ -381,9 +385,7 @@ impl Profile {
     fn validate_fields(&self) -> Result<()> {
         check_channel(Some(self.midi_channel), "profile")?;
         for module in &self.modules {
-            let known = [
-                "core", "button", "dial", "slider", "button3x", "dial3x", "slider3x", "orbiter",
-            ];
+            let known = ["core", "button", "dial", "slider", "button3x", "dial3x", "slider3x", "orbiter"];
             if !known.contains(&module.kind.as_str()) {
                 bail!("module type \"{}\" is not one of {}", module.kind, known.join(", "));
             }

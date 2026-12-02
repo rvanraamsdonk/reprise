@@ -94,16 +94,10 @@ fn bit(v: &[u8], index: usize, bit: u8) -> bool {
 pub fn read_controls(kind: ModuleKind, v: &[u8]) -> Vec<(&'static str, ControlValue)> {
     use ControlValue::*;
     match kind {
-        ModuleKind::Core => vec![
-            ("button1", Pressed(bit(v, 0, 0))),
-            ("button2", Pressed(bit(v, 0, 1))),
-        ],
+        ModuleKind::Core => vec![("button1", Pressed(bit(v, 0, 0))), ("button2", Pressed(bit(v, 0, 1)))],
         ModuleKind::Button => vec![("button", Pressed(byte(v, 0) != 0))],
         ModuleKind::Slider => vec![("slider", Position(byte(v, 0)))],
-        ModuleKind::Dial => vec![
-            ("dial", Ticks(byte(v, 4) as i8)),
-            ("press", Pressed(byte(v, 0) != 0)),
-        ],
+        ModuleKind::Dial => vec![("dial", Ticks(byte(v, 4) as i8)), ("press", Pressed(byte(v, 0) != 0))],
         ModuleKind::Button3x => vec![
             ("button1", Pressed(bit(v, 0, 0))),
             ("button2", Pressed(bit(v, 0, 1))),
@@ -142,6 +136,8 @@ pub struct Module {
     pub index: usize,
     pub uuid: Vec<u8>,
     pub depth: usize,
+    /// The module this one plugs into, and on which of its connectors.
+    pub parent: Option<(u8, usize)>,
 }
 
 /// The modules of a layout tree, depth first in connector order.
@@ -152,7 +148,7 @@ pub struct Layout {
 
 impl Layout {
     pub fn from_root(root: &Node) -> Self {
-        fn walk(node: &Node, depth: usize, out: &mut Vec<Module>) {
+        fn walk(node: &Node, depth: usize, parent: Option<(u8, usize)>, out: &mut Vec<Module>) {
             let kind = ModuleKind::from_type_id(node.type_id);
             let index = out.iter().filter(|m| m.kind == kind).count();
             out.push(Module {
@@ -162,13 +158,16 @@ impl Layout {
                 index,
                 uuid: node.uuid.clone(),
                 depth,
+                parent,
             });
-            for child in node.children.iter().flatten() {
-                walk(child, depth + 1, out);
+            for (connector, child) in node.children.iter().enumerate() {
+                if let Some(child) = child {
+                    walk(child, depth + 1, Some((node.local_id, connector)), out);
+                }
             }
         }
         let mut modules = Vec::new();
-        walk(root, 0, &mut modules);
+        walk(root, 0, None, &mut modules);
         Layout { modules }
     }
 
@@ -225,5 +224,6 @@ mod tests {
         assert_eq!(layout.find(ModuleKind::Slider3x, 1).unwrap().local_id, 2);
         assert_eq!(layout.find(ModuleKind::Dial3x, 0).unwrap().local_id, 3);
         assert!(layout.find(ModuleKind::Slider3x, 2).is_none());
+        assert_eq!(layout.module(2).unwrap().parent, Some((0, 2)));
     }
 }

@@ -13,7 +13,9 @@
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
-use anyhow::{anyhow, bail, Context, Result};
+#[cfg(windows)]
+use anyhow::Context;
+use anyhow::{anyhow, bail, Result};
 use midir::{MidiInput, MidiOutput, MidiOutputConnection};
 
 const CLIENT_NAME: &str = "Reprise";
@@ -65,7 +67,9 @@ fn open_existing(name: &str) -> Result<Option<Box<dyn MidiSink>>> {
     let out = MidiOutput::new(CLIENT_NAME).map_err(|e| anyhow!("MIDI is not available: {e}"))?;
     let ports = out.ports();
     let names: Vec<String> = ports.iter().map(|p| out.port_name(p).unwrap_or_default()).collect();
-    let Some(index) = best_match(&names, name) else { return Ok(None) };
+    let Some(index) = best_match(&names, name) else {
+        return Ok(None);
+    };
     let connection = out
         .connect(&ports[index], "reprise-out")
         .map_err(|e| anyhow!("cannot open MIDI output \"{}\": {e}", names[index]))?;
@@ -79,9 +83,8 @@ fn open_existing(name: &str) -> Result<Option<Box<dyn MidiSink>>> {
 fn open_virtual(name: &str) -> Result<Box<dyn MidiSink>> {
     use midir::os::unix::VirtualOutput;
     let out = MidiOutput::new(CLIENT_NAME).map_err(|e| anyhow!("MIDI is not available: {e}"))?;
-    let connection = out
-        .create_virtual(name)
-        .map_err(|e| anyhow!("cannot create virtual MIDI port \"{name}\": {e}"))?;
+    let connection =
+        out.create_virtual(name).map_err(|e| anyhow!("cannot create virtual MIDI port \"{name}\": {e}"))?;
     Ok(Box::new(MidirSink { connection, description: format!("virtual MIDI port \"{name}\"") }))
 }
 
@@ -116,9 +119,14 @@ pub fn listen(name: &str, duration: Duration) -> Result<Vec<(Duration, Vec<u8>)>
     };
     let (tx, rx) = mpsc::channel::<Vec<u8>>();
     let _connection = input
-        .connect(&ports[index], "reprise-listen", move |_, bytes, _| {
-            let _ = tx.send(bytes.to_vec());
-        }, ())
+        .connect(
+            &ports[index],
+            "reprise-listen",
+            move |_, bytes, _| {
+                let _ = tx.send(bytes.to_vec());
+            },
+            (),
+        )
         .map_err(|e| anyhow!("cannot open MIDI input \"{}\": {e}", names[index]))?;
     let started = Instant::now();
     let mut seen = Vec::new();
@@ -140,8 +148,7 @@ pub fn loopback_check(sink: &mut dyn MidiSink, name: &str) -> Result<Duration> {
     let appear_by = Instant::now() + Duration::from_millis(3000);
     let (ports, names, index) = loop {
         let ports = input.ports();
-        let names: Vec<String> =
-            ports.iter().map(|p| input.port_name(p).unwrap_or_default()).collect();
+        let names: Vec<String> = ports.iter().map(|p| input.port_name(p).unwrap_or_default()).collect();
         if let Some(index) = best_match(&names, name) {
             break (ports, names, index);
         }
@@ -156,9 +163,14 @@ pub fn loopback_check(sink: &mut dyn MidiSink, name: &str) -> Result<Duration> {
     };
     let (tx, rx) = mpsc::channel::<Vec<u8>>();
     let _connection = input
-        .connect(&ports[index], "reprise-check", move |_, bytes, _| {
-            let _ = tx.send(bytes.to_vec());
-        }, ())
+        .connect(
+            &ports[index],
+            "reprise-check",
+            move |_, bytes, _| {
+                let _ = tx.send(bytes.to_vec());
+            },
+            (),
+        )
         .map_err(|e| anyhow!("cannot open MIDI input \"{}\": {e}", names[index]))?;
 
     // Controller 119 on channel 16 is unassigned in the MIDI standard. The
@@ -183,11 +195,7 @@ pub fn loopback_check(sink: &mut dyn MidiSink, name: &str) -> Result<Duration> {
             }
         }
     }
-    bail!(
-        "sent {} test messages but none arrived on the MIDI input \"{}\"",
-        sent_at.len(),
-        names[index]
-    )
+    bail!("sent {} test messages but none arrived on the MIDI input \"{}\"", sent_at.len(), names[index])
 }
 
 #[cfg(windows)]
@@ -249,9 +257,8 @@ mod te_virtual {
             };
             let wide: Vec<u16> = name.encode_utf16().chain(std::iter::once(0)).collect();
             // SAFETY: `wide` is a valid NUL-terminated string for the call.
-            let handle = unsafe {
-                create(wide.as_ptr(), std::ptr::null(), 0, MAX_SYSEX, FLAG_INSTANTIATE_TX_ONLY)
-            };
+            let handle =
+                unsafe { create(wide.as_ptr(), std::ptr::null(), 0, MAX_SYSEX, FLAG_INSTANTIATE_TX_ONLY) };
             if handle.is_null() {
                 bail!(
                     "the teVirtualMIDI driver refused to create \"{name}\": {}",

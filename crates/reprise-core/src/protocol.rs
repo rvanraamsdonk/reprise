@@ -81,12 +81,35 @@ pub enum HostMsg {
     GetCheck,
     /// Asks for the current input values of one module.
     GetState(u8),
-    SetModule { id: u8, key: u8, value: u32 },
-    SetBrightness { leds: u8, display: u8 },
+    SetModule {
+        id: u8,
+        key: u8,
+        value: u32,
+    },
+    SetBrightness {
+        leds: u8,
+        display: u8,
+    },
     /// Programs an action that the firmware performs by itself (MIDI, HID).
-    AddAction { id: u32, config: [u8; 10] },
+    AddAction {
+        id: u32,
+        config: [u8; 10],
+    },
     ClearAction(u32),
+    /// Display control: [`DISPLAY_OFF`] before drawing, [`DISPLAY_ON`] after.
+    InvokeDisplay(u8),
+    /// Rows `y0..y1` of the 240x240 screen, RGB565 big-endian.
+    WriteDisplay {
+        y0: u16,
+        y1: u16,
+        data: Vec<u8>,
+    },
 }
+
+/// Side of the Core's square display, in pixels.
+pub const DISPLAY_SIZE: usize = 240;
+pub const DISPLAY_OFF: u8 = 0x03;
+pub const DISPLAY_ON: u8 = 0x04;
 
 impl HostMsg {
     pub fn to_value(&self) -> Value {
@@ -95,31 +118,46 @@ impl HostMsg {
             HostMsg::GetLayout => ("get_layout", true.into()),
             HostMsg::GetCheck => ("get_check", true.into()),
             HostMsg::GetState(id) => ("get_state", (*id).into()),
-            HostMsg::SetModule { id, key, value } => (
-                "set_module",
-                Value::Array(vec![(*id).into(), (*key).into(), (*value).into()]),
-            ),
-            HostMsg::SetBrightness { leds, display } => (
-                "set_brightness",
-                Value::Array(vec![(*leds).into(), (*display).into()]),
-            ),
+            HostMsg::SetModule { id, key, value } => {
+                ("set_module", Value::Array(vec![(*id).into(), (*key).into(), (*value).into()]))
+            }
+            HostMsg::SetBrightness { leds, display } => {
+                ("set_brightness", Value::Array(vec![(*leds).into(), (*display).into()]))
+            }
             HostMsg::AddAction { id, config } => (
                 "add_action",
-                Value::Array(vec![
-                    (*id).into(),
-                    Value::Array(config.iter().map(|b| (*b).into()).collect()),
-                ]),
+                Value::Array(vec![(*id).into(), Value::Array(config.iter().map(|b| (*b).into()).collect())]),
             ),
             HostMsg::ClearAction(id) => ("clear_action", (*id).into()),
+            HostMsg::InvokeDisplay(code) => ("invoke_display", (*code).into()),
+            HostMsg::WriteDisplay { y0, y1, data } => (
+                "write_display_slow",
+                Value::Array(vec![
+                    true.into(),
+                    0u8.into(),
+                    (*y0).into(),
+                    (DISPLAY_SIZE as u16).into(),
+                    (*y1).into(),
+                    Value::Binary(data.clone()),
+                ]),
+            ),
         };
         Value::Map(vec![(key.into(), value)])
+    }
+
+    /// How long the Core needs after this message before the next one.
+    pub fn gap(&self) -> std::time::Duration {
+        match self {
+            // The display takes longer to digest a block of rows.
+            HostMsg::WriteDisplay { .. } => std::time::Duration::from_millis(25),
+            _ => std::time::Duration::from_millis(10),
+        }
     }
 
     /// The framed bytes to write to the serial port.
     pub fn encode(&self) -> Vec<u8> {
         let mut payload = Vec::new();
-        rmpv::encode::write_value(&mut payload, &self.to_value())
-            .expect("writing to a Vec cannot fail");
+        rmpv::encode::write_value(&mut payload, &self.to_value()).expect("writing to a Vec cannot fail");
         frame(&payload)
     }
 }
@@ -158,10 +196,16 @@ pub enum DeviceMsg {
     /// Layout timestamp; a change means the module tree changed.
     LayoutTime(u64),
     /// `noop` marks a status refresh rather than something the user did.
-    Input { events: Vec<InputEvent>, noop: bool },
+    Input {
+        events: Vec<InputEvent>,
+        noop: bool,
+    },
     Error(i64),
     /// A key this crate does not interpret, with its value printed as text.
-    Other { key: String, value: String },
+    Other {
+        key: String,
+        value: String,
+    },
 }
 
 fn as_u8(value: &Value) -> u8 {
@@ -179,11 +223,15 @@ fn decode_bytes(value: &Value) -> Vec<u8> {
 }
 
 fn decode_events(value: &Value) -> Vec<InputEvent> {
-    let Value::Array(items) = value else { return Vec::new() };
+    let Value::Array(items) = value else {
+        return Vec::new();
+    };
     items
         .iter()
         .filter_map(|item| {
-            let Value::Map(fields) = item else { return None };
+            let Value::Map(fields) = item else {
+                return None;
+            };
             let mut id = None;
             let mut v = Vec::new();
             for (k, val) in fields {
@@ -199,7 +247,9 @@ fn decode_events(value: &Value) -> Vec<InputEvent> {
 }
 
 fn decode_node(value: &Value) -> Option<Node> {
-    let Value::Map(fields) = value else { return None };
+    let Value::Map(fields) = value else {
+        return None;
+    };
     let mut node = Node { local_id: 0, type_id: 0, uuid: Vec::new(), children: Vec::new() };
     for (k, val) in fields {
         match k.as_str() {
@@ -252,12 +302,8 @@ pub fn decode(payload: &[u8]) -> Result<Vec<DeviceMsg>> {
             "err" => out.push(DeviceMsg::Error(val.as_i64().unwrap_or(0))),
             "version_core" => version.get_or_insert_with(Default::default).version = text(val),
             "build_info" => version.get_or_insert_with(Default::default).build_info = text(val),
-            "build_machine" => {
-                version.get_or_insert_with(Default::default).build_machine = text(val)
-            }
-            "api_level" => {
-                version.get_or_insert_with(Default::default).api_level = val.as_i64().unwrap_or(0)
-            }
+            "build_machine" => version.get_or_insert_with(Default::default).build_machine = text(val),
+            "api_level" => version.get_or_insert_with(Default::default).api_level = val.as_i64().unwrap_or(0),
             "mcu_uid" => {
                 if let Value::Array(parts) = val {
                     version.get_or_insert_with(Default::default).mcu_uid =

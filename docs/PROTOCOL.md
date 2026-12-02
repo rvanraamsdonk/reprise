@@ -45,6 +45,8 @@ background service first.
 | `{set_brightness: [leds, display]}` | LED and display brightness | |
 | `{add_action: [moduleId, [10 bytes]]}` | Add a firmware-side action to a module | verified |
 | `{clear_action: moduleId}` | Remove that module's actions | verified |
+| `{invoke_display: 3}` / `{invoke_display: 4}` | Display off / on, around a full redraw | |
+| `{write_display_slow: [true, 0, y0, 240, y1, bin]}` | Rows `y0..y1` of the 240x240 screen, RGB565 big-endian; Reprise sends 4 rows per message with 25 ms between | |
 
 `rgb` is `r | g << 8 | b << 16`.
 

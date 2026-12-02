@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/reprise-core", "crates/reprise-cli"]
+members = ["crates/reprise-core", "crates/reprise-cli", "crates/reprise-app"]
 resolver = "2"
 
 [workspace.package]

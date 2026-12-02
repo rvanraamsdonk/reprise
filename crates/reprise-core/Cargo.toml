@@ -13,6 +13,7 @@ serde_json.workspace = true
 rmpv.workspace = true
 serialport.workspace = true
 midir.workspace = true
+font8x8 = { version = "0.3", default-features = false, features = ["unicode"] }
 
 [target.'cfg(windows)'.dependencies]
 libloading.workspace = true

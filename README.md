@@ -11,8 +11,8 @@ Monogram, and it contains none of Monogram's code, firmware or artwork.
 
 ## Status
 
-Early. What exists today is the engine and a command-line tool; the editor
-window and tray app come next.
+The engine, the command-line tool and the app (tray icon plus configuration
+window) are in place. Parts marked untested below still need the hardware.
 
 | Part | State |
 |---|---|
@@ -22,7 +22,9 @@ window and tray app come next.
 | Computer route: curves, ranges, several controllers per fader, 14-bit, pickup | Unit-tested; not yet heard in a DAW, needs a loopback MIDI port (see below) |
 | LED colours | Sent to the modules; result not yet checked by eye |
 | Dials, buttons, Orbiter | Decoded from the protocol, untested |
-| Editor window, tray app, Core display, Cubase MIDI Remote script | Not started |
+| App: tray icon, configuration window, profile switching by program | Built and tried with a pretend controller; not yet on hardware |
+| Core display (profile name, layer, labels) | Protocol from Monobridge's notes; untested here |
+| Cubase MIDI Remote script export | Generated; not yet loaded in Cubase |
 
 Tested hardware: Core V2 (firmware 2.0.18) with one 3x slider module, on
 Windows 11.
@@ -63,7 +65,33 @@ cargo build --release
 cargo test --workspace
 ```
 
-The tool is `target/release/reprise`.
+The tools are `target/release/reprise` (command line) and
+`target/release/reprise-app` (tray app and window). Run one at a time: both
+need the Core's serial port.
+
+## App
+
+`reprise-app` runs in the tray and opens the configuration window (an Edge
+app window on Windows). It shows the attached modules as they sit on the
+desk, with live fader positions and the values they send. Click a control to
+set what it sends (controller, range, curve, channel, invert, 14-bit, several
+outputs), what a button does, its label and LED colour, and what changes per
+layer. Edits save and apply at once.
+
+- Profiles live in `%APPDATA%\Reprise\profiles`. Switch them from the window
+  or the tray menu.
+- **Follow apps** (Settings): list program names on a profile, such as
+  `Cubase*` or `Dorico5.exe`, and it comes up when that program is in front.
+- **Cubase:** "Install script for Cubase" writes a MIDI Remote script to
+  `Documents\Steinberg\Cubase\MIDI Remote\Driver Scripts\Local\contenu\reprise`.
+- The Core's display shows the profile, the active layer and the labels.
+- Settings also hold the MIDI port name, display rotation and start with
+  Windows.
+- `reprise-app --demo` runs against a pretend controller, to try the window
+  without hardware.
+
+The window talks to the app on `http://127.0.0.1:17643`, reachable from this
+computer only.
 
 ## Use
 
@@ -78,6 +106,7 @@ reprise run --profile my.json     run your own profile
 reprise run -v                    also print what is sent
 reprise check my.json             check a profile for mistakes
 reprise default-profile           print the built-in profile
+reprise export-cubase my.json     print a Cubase MIDI Remote script
 reprise doctor                    test the controller and the MIDI port
 reprise midi-listen "Monogram MIDI"   print what arrives on a MIDI input
 ```
@@ -125,6 +154,7 @@ that shapes values.
 ```
 
 - `type` and `index` pick a module: the first `slider3x` is index 0.
+- `apps` lists the programs that bring the profile up (see Follow apps).
 - Control names: `slider`, `slider1`..`slider3`, `button`, `button1`..`button3`,
   `dial`, `dial1`..`dial3`, `press`, `press1`..`press3`, `ring`, `x`, `y`.
 - Output types: `cc`, `channel_pressure`, `pitch_bend`. Each takes `min`,

@@ -30,7 +30,9 @@ impl Curve {
             Curve::Points(points) => {
                 let mut pts: Vec<[f32; 2]> = points.clone();
                 pts.sort_by(|a, b| a[0].total_cmp(&b[0]));
-                let (Some(first), Some(last)) = (pts.first(), pts.last()) else { return x };
+                let (Some(first), Some(last)) = (pts.first(), pts.last()) else {
+                    return x;
+                };
                 if x <= first[0] {
                     return first[1].clamp(0.0, 1.0);
                 }

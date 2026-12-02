@@ -23,6 +23,18 @@ pub enum EngineEvent {
     LayerChanged(Option<String>),
 }
 
+/// One control's live state.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ControlSnapshot {
+    pub module_id: u8,
+    pub control: &'static str,
+    /// Normalised position (0.0 to 1.0), once the control has reported.
+    pub position: Option<f32>,
+    pub pressed: bool,
+    /// What each of the control's active outputs sends at this position.
+    pub values: Vec<u16>,
+}
+
 #[derive(Default)]
 struct ControlState {
     filter: JitterFilter,
@@ -166,6 +178,37 @@ impl Engine {
         &self.layout
     }
 
+    /// Where every bound control stands right now, for a user interface.
+    pub fn snapshot(&self) -> Vec<ControlSnapshot> {
+        let mut ids: Vec<(&u8, &usize)> = self.bound.iter().collect();
+        ids.sort();
+        let mut out = Vec::new();
+        for (&id, &module_index) in ids {
+            let module = &self.profile.modules[module_index];
+            for name in module_kind(&module.kind).control_names().iter().copied() {
+                let state = self.controls.get(&(id, name));
+                let position = state.and_then(|s| s.position);
+                let values = match (module.controls.get(name), position) {
+                    (Some(binding), Some(x)) => binding
+                        .active(self.layer.as_deref())
+                        .outputs
+                        .iter()
+                        .map(|output| output_value(output, x))
+                        .collect(),
+                    _ => Vec::new(),
+                };
+                out.push(ControlSnapshot {
+                    module_id: id,
+                    control: name,
+                    position,
+                    pressed: state.is_some_and(|s| s.pressed),
+                    values,
+                });
+            }
+        }
+        out
+    }
+
     /// Profile entries that match no attached module.
     pub fn unbound(&self) -> Vec<String> {
         self.profile
@@ -193,14 +236,18 @@ impl Engine {
     /// Replaces the profile and forgets all sent values.
     pub fn set_profile(&mut self, profile: Profile) -> Vec<EngineEvent> {
         self.route = profile.resolved_route();
+        // An edit to the profile should not throw the user out of the layer
+        // they are working in.
+        if !self.layer.as_ref().is_some_and(|l| profile.layer_names().contains(l)) {
+            self.layer = None;
+        }
         self.profile = profile;
-        self.layer = None;
         self.outputs.clear();
         for state in self.controls.values_mut() {
             state.toggled = false;
         }
         self.bind();
-        let mut out = vec![EngineEvent::LayerChanged(None)];
+        let mut out = vec![EngineEvent::LayerChanged(self.layer.clone())];
         self.push_actions(&mut out);
         self.push_colors(&mut out);
         out
@@ -221,7 +268,9 @@ impl Engine {
             let module = &self.profile.modules[module_index];
             let kind = module_kind(&module.kind);
             for name in kind.control_names().iter().copied() {
-                let Some(binding) = module.controls.get(name) else { continue };
+                let Some(binding) = module.controls.get(name) else {
+                    continue;
+                };
                 let active = binding.active(self.layer.as_deref());
                 let channel = self.profile.midi_channel;
                 let outputs = active.outputs.iter().filter_map(|output| {
@@ -249,8 +298,12 @@ impl Engine {
     /// Handles one module's input report.
     pub fn handle_input(&mut self, event: &InputEvent, noop: bool) -> Vec<EngineEvent> {
         let mut out = Vec::new();
-        let Some(kind) = self.layout.module(event.id).map(|m| m.kind) else { return out };
-        let Some(&module_index) = self.bound.get(&event.id) else { return out };
+        let Some(kind) = self.layout.module(event.id).map(|m| m.kind) else {
+            return out;
+        };
+        let Some(&module_index) = self.bound.get(&event.id) else {
+            return out;
+        };
         let mut next_layer: Option<Option<String>> = None;
 
         {
@@ -260,7 +313,9 @@ impl Engine {
             let computer = *route == Route::Computer;
             let module = &profile.modules[module_index];
             for (name, value) in read_controls(kind, &event.v) {
-                let Some(binding) = module.controls.get(name) else { continue };
+                let Some(binding) = module.controls.get(name) else {
+                    continue;
+                };
                 let state = controls.entry((event.id, name)).or_default();
                 let active = binding.active(layer.as_deref());
 
@@ -316,15 +371,12 @@ impl Engine {
                 }
                 for (i, output) in active.outputs.iter().enumerate() {
                     let value = output_value(output, x);
-                    let st = outputs
-                        .entry((event.id, name, active.layer.to_owned(), i))
-                        .or_default();
+                    let st = outputs.entry((event.id, name, active.layer.to_owned(), i)).or_default();
                     if st.waiting {
                         let target = st.last.unwrap_or(value);
                         let reached = match st.approach {
                             Some(prev) => {
-                                (prev <= target && value >= target)
-                                    || (prev >= target && value <= target)
+                                (prev <= target && value >= target) || (prev >= target && value <= target)
                             }
                             None => value == target,
                         };
@@ -357,7 +409,9 @@ impl Engine {
         for (&id, &module_index) in &self.bound {
             let module = &self.profile.modules[module_index];
             for name in module_kind(&module.kind).control_names().iter().copied() {
-                let Some(binding) = module.controls.get(name) else { continue };
+                let Some(binding) = module.controls.get(name) else {
+                    continue;
+                };
                 let after = binding.active(new.as_deref());
                 if binding.active(old.as_deref()).layer == after.layer {
                     continue;
@@ -368,9 +422,7 @@ impl Engine {
                     let now = position.map(|x| output_value(output, x));
                     st.approach = now;
                     st.waiting = match (self.profile.pickup, st.last, now) {
-                        (true, Some(target), Some(now)) => {
-                            now.abs_diff(target) > pickup_tolerance(output)
-                        }
+                        (true, Some(target), Some(now)) => now.abs_diff(target) > pickup_tolerance(output),
                         (true, Some(_), None) => true,
                         _ => false,
                     };
@@ -419,14 +471,12 @@ impl Engine {
                     key: LED_KEY_SUBMODULE,
                     value: LED_COMMIT,
                 }));
-            } else if let Some(rgb) = names.first().and_then(|n| color_of(n)).or_else(|| {
-                module.color.as_deref().and_then(|text| parse_color(text).ok())
-            }) {
-                out.push(EngineEvent::Device(HostMsg::SetModule {
-                    id,
-                    key: LED_KEY_MODULE,
-                    value: rgb,
-                }));
+            } else if let Some(rgb) = names
+                .first()
+                .and_then(|n| color_of(n))
+                .or_else(|| module.color.as_deref().and_then(|text| parse_color(text).ok()))
+            {
+                out.push(EngineEvent::Device(HostMsg::SetModule { id, key: LED_KEY_MODULE, value: rgb }));
             }
         }
     }
@@ -444,8 +494,7 @@ fn button_action(
     match action {
         ButtonAction::ToggleLayer { layer: target } => {
             if pressed {
-                *next_layer =
-                    Some(if layer == Some(target.as_str()) { None } else { Some(target.clone()) });
+                *next_layer = Some(if layer == Some(target.as_str()) { None } else { Some(target.clone()) });
             }
         }
         ButtonAction::HoldLayer { layer: target } => {
@@ -486,7 +535,9 @@ fn button_action(
 
 /// A short human-readable form of a MIDI message, for logs.
 pub fn describe_midi(bytes: &[u8]) -> String {
-    let Some(&st) = bytes.first() else { return String::new() };
+    let Some(&st) = bytes.first() else {
+        return String::new();
+    };
     let ch = (st & 0x0F) + 1;
     let d1 = bytes.get(1).copied().unwrap_or(0);
     let d2 = bytes.get(2).copied().unwrap_or(0);
@@ -698,10 +749,7 @@ mod tests {
             .collect();
         // Three sub-LEDs and a commit.
         assert_eq!(leds.len(), 4);
-        assert_eq!(
-            leds[0],
-            &HostMsg::SetModule { id: 1, key: LED_KEY_SUBMODULE, value: 0xFF | 0x6A << 8 }
-        );
+        assert_eq!(leds[0], &HostMsg::SetModule { id: 1, key: LED_KEY_SUBMODULE, value: 0xFF | 0x6A << 8 });
         assert_eq!(leds[3], &HostMsg::SetModule { id: 1, key: LED_KEY_SUBMODULE, value: LED_COMMIT });
 
         let events = e.handle_input(&core(1), false);
@@ -746,8 +794,9 @@ mod tests {
         // The layer button reprograms fader 3 from vibrato to volume.
         let events = e.handle_input(&core(1), false);
         assert_eq!(e.layer(), Some("volume"));
-        assert!(actions(&events)
-            .contains(&HostMsg::AddAction { id: 1, config: [1, 3, 0, 4, 7, 0, 0, 0, 0, 0] }));
+        assert!(
+            actions(&events).contains(&HostMsg::AddAction { id: 1, config: [1, 3, 0, 4, 7, 0, 0, 0, 0, 0] })
+        );
         assert!(!actions(&events)
             .contains(&HostMsg::AddAction { id: 1, config: [1, 3, 0, 4, 21, 0, 0, 0, 0, 0] }));
     }

@@ -4,7 +4,7 @@
 //! reconnects when the cable is pulled, and sends a keepalive every two
 //! seconds like the original software did.
 
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::Arc;
 use std::thread::{self, JoinHandle};
@@ -22,24 +22,29 @@ const POLL: Duration = Duration::from_millis(1);
 /// timer tick, which on Windows is far longer than its nominal 1 ms.
 const WRITE_GAP: Duration = Duration::from_millis(10);
 
+/// A low-priority message (display rows) and the batch it belongs to.
+type Bulk = (u64, HostMsg);
+
 #[derive(Debug, Clone, PartialEq)]
 pub enum DeviceEvent {
     /// No Core is plugged in; the search goes on.
     Searching,
-    Connected { port: String },
+    Connected {
+        port: String,
+    },
     Message(DeviceMsg),
     /// A frame that could not be decoded.
     BadFrame(String),
-    Disconnected { reason: String },
+    Disconnected {
+        reason: String,
+    },
 }
 
 /// Finds the serial port of a plugged-in Core.
 pub fn find_port() -> Result<Option<String>> {
     let ports = serialport::available_ports().context("cannot list serial ports")?;
     Ok(ports.into_iter().find_map(|p| match p.port_type {
-        SerialPortType::UsbPort(usb)
-            if usb.vid == protocol::USB_VID && usb.pid == protocol::USB_PID =>
-        {
+        SerialPortType::UsbPort(usb) if usb.vid == protocol::USB_VID && usb.pid == protocol::USB_PID => {
             Some(p.port_name)
         }
         _ => None,
@@ -49,6 +54,8 @@ pub fn find_port() -> Result<Option<String>> {
 pub struct Device {
     events: Receiver<DeviceEvent>,
     commands: Sender<HostMsg>,
+    bulk: Sender<Bulk>,
+    batch: Arc<AtomicU64>,
     stop: Arc<AtomicBool>,
     thread: Option<JoinHandle<()>>,
 }
@@ -58,13 +65,26 @@ impl Device {
     pub fn spawn(port: Option<String>) -> Self {
         let (event_tx, events) = mpsc::channel();
         let (commands, command_rx) = mpsc::channel();
+        let (bulk, bulk_rx) = mpsc::channel();
+        let batch = Arc::new(AtomicU64::new(0));
         let stop = Arc::new(AtomicBool::new(false));
+        let queues = Queues { commands: command_rx, bulk: bulk_rx, batch: batch.clone() };
         let thread_stop = stop.clone();
         let thread = thread::Builder::new()
             .name("reprise-device".into())
-            .spawn(move || run(port, event_tx, command_rx, thread_stop))
+            .spawn(move || run(port, event_tx, queues, thread_stop))
             .expect("cannot start device thread");
-        Device { events, commands, stop, thread: Some(thread) }
+        Device { events, commands, bulk, batch, stop, thread: Some(thread) }
+    }
+
+    /// Queues a batch of low-priority messages, such as a display image.
+    /// They go out only while no ordinary message waits, and a newer batch
+    /// cancels what is left of an older one.
+    pub fn send_batch(&self, messages: Vec<HostMsg>) {
+        let id = self.batch.fetch_add(1, Ordering::Relaxed) + 1;
+        for message in messages {
+            let _ = self.bulk.send((id, message));
+        }
     }
 
     pub fn events(&self) -> &Receiver<DeviceEvent> {
@@ -93,12 +113,34 @@ fn pause(stop: &AtomicBool, total: Duration) {
     }
 }
 
-fn run(
-    port_override: Option<String>,
-    events: Sender<DeviceEvent>,
+struct Queues {
     commands: Receiver<HostMsg>,
-    stop: Arc<AtomicBool>,
-) {
+    bulk: Receiver<Bulk>,
+    batch: Arc<AtomicU64>,
+}
+
+impl Queues {
+    /// The next message to send: ordinary ones first, then the current batch.
+    fn next(&self) -> Option<HostMsg> {
+        if let Ok(message) = self.commands.try_recv() {
+            return Some(message);
+        }
+        let current = self.batch.load(Ordering::Relaxed);
+        while let Ok((id, message)) = self.bulk.try_recv() {
+            if id == current {
+                return Some(message);
+            }
+        }
+        None
+    }
+
+    fn drain(&self) {
+        while self.commands.try_recv().is_ok() {}
+        while self.bulk.try_recv().is_ok() {}
+    }
+}
+
+fn run(port_override: Option<String>, events: Sender<DeviceEvent>, queues: Queues, stop: Arc<AtomicBool>) {
     let mut searching_reported = false;
     while !stop.load(Ordering::Relaxed) {
         let port = match port_override.clone() {
@@ -118,9 +160,9 @@ fn run(
         searching_reported = false;
 
         // Commands queued while disconnected belong to a layout that is gone.
-        while commands.try_recv().is_ok() {}
+        queues.drain();
 
-        if let Err(error) = session(&port, &events, &commands, &stop) {
+        if let Err(error) = session(&port, &events, &queues, &stop) {
             let reason = format!("{error:#}");
             if events.send(DeviceEvent::Disconnected { reason }).is_err() {
                 return;
@@ -130,12 +172,7 @@ fn run(
     }
 }
 
-fn session(
-    port_name: &str,
-    events: &Sender<DeviceEvent>,
-    commands: &Receiver<HostMsg>,
-    stop: &AtomicBool,
-) -> Result<()> {
+fn session(port_name: &str, events: &Sender<DeviceEvent>, queues: &Queues, stop: &AtomicBool) -> Result<()> {
     let mut port = serialport::new(port_name, protocol::BAUD_RATE)
         .timeout(Duration::from_millis(100))
         .open()
@@ -154,6 +191,7 @@ fn session(
     let mut buffer = [0u8; 4096];
     let mut last_keepalive = Instant::now();
     let mut last_write = Instant::now();
+    let mut gap = WRITE_GAP;
 
     while !stop.load(Ordering::Relaxed) {
         // Reading only what is already waiting keeps the read from blocking,
@@ -164,9 +202,9 @@ fn session(
             port.read_exact(&mut buffer[..n]).context("serial read failed")?;
             for payload in deframer.push(&buffer[..n]) {
                 let outcome = match protocol::decode(&payload) {
-                    Ok(messages) => messages
-                        .into_iter()
-                        .try_for_each(|m| events.send(DeviceEvent::Message(m))),
+                    Ok(messages) => {
+                        messages.into_iter().try_for_each(|m| events.send(DeviceEvent::Message(m)))
+                    }
                     Err(error) => events.send(DeviceEvent::BadFrame(format!("{error:#}"))),
                 };
                 if outcome.is_err() {
@@ -177,14 +215,16 @@ fn session(
 
         // One message at a time with a pause after each: the Core drops
         // commands that arrive back to back.
-        if last_write.elapsed() >= WRITE_GAP {
-            if let Ok(command) = commands.try_recv() {
-                port.write_all(&command.encode()).context("serial write failed")?;
-                last_write = Instant::now();
-            } else if last_keepalive.elapsed() >= KEEPALIVE {
+        if last_write.elapsed() >= gap {
+            if last_keepalive.elapsed() >= KEEPALIVE {
                 port.write_all(&HostMsg::GetCheck.encode()).context("serial write failed")?;
                 last_keepalive = Instant::now();
                 last_write = Instant::now();
+                gap = WRITE_GAP;
+            } else if let Some(command) = queues.next() {
+                port.write_all(&command.encode()).context("serial write failed")?;
+                last_write = Instant::now();
+                gap = command.gap();
             }
         }
 
