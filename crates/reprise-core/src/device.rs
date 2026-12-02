@@ -1,0 +1,196 @@
+//! The serial connection to the Core.
+//!
+//! One background thread owns the port. It finds the Core by its USB ids,
+//! reconnects when the cable is pulled, and sends a keepalive every two
+//! seconds like the original software did.
+
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::{self, Receiver, Sender};
+use std::sync::Arc;
+use std::thread::{self, JoinHandle};
+use std::time::{Duration, Instant};
+
+use anyhow::{Context, Result};
+use serialport::SerialPortType;
+
+use crate::protocol::{self, Deframer, DeviceMsg, HostMsg};
+
+const KEEPALIVE: Duration = Duration::from_millis(2000);
+const RETRY: Duration = Duration::from_millis(1000);
+const POLL: Duration = Duration::from_millis(1);
+/// Pause after each message to the Core. The original software waited one
+/// timer tick, which on Windows is far longer than its nominal 1 ms.
+const WRITE_GAP: Duration = Duration::from_millis(10);
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum DeviceEvent {
+    /// No Core is plugged in; the search goes on.
+    Searching,
+    Connected { port: String },
+    Message(DeviceMsg),
+    /// A frame that could not be decoded.
+    BadFrame(String),
+    Disconnected { reason: String },
+}
+
+/// Finds the serial port of a plugged-in Core.
+pub fn find_port() -> Result<Option<String>> {
+    let ports = serialport::available_ports().context("cannot list serial ports")?;
+    Ok(ports.into_iter().find_map(|p| match p.port_type {
+        SerialPortType::UsbPort(usb)
+            if usb.vid == protocol::USB_VID && usb.pid == protocol::USB_PID =>
+        {
+            Some(p.port_name)
+        }
+        _ => None,
+    }))
+}
+
+pub struct Device {
+    events: Receiver<DeviceEvent>,
+    commands: Sender<HostMsg>,
+    stop: Arc<AtomicBool>,
+    thread: Option<JoinHandle<()>>,
+}
+
+impl Device {
+    /// Starts the connection thread. `port` overrides the automatic search.
+    pub fn spawn(port: Option<String>) -> Self {
+        let (event_tx, events) = mpsc::channel();
+        let (commands, command_rx) = mpsc::channel();
+        let stop = Arc::new(AtomicBool::new(false));
+        let thread_stop = stop.clone();
+        let thread = thread::Builder::new()
+            .name("reprise-device".into())
+            .spawn(move || run(port, event_tx, command_rx, thread_stop))
+            .expect("cannot start device thread");
+        Device { events, commands, stop, thread: Some(thread) }
+    }
+
+    pub fn events(&self) -> &Receiver<DeviceEvent> {
+        &self.events
+    }
+
+    /// Queues a message for the Core. Dropped silently while disconnected.
+    pub fn send(&self, msg: HostMsg) {
+        let _ = self.commands.send(msg);
+    }
+}
+
+impl Drop for Device {
+    fn drop(&mut self) {
+        self.stop.store(true, Ordering::Relaxed);
+        if let Some(thread) = self.thread.take() {
+            let _ = thread.join();
+        }
+    }
+}
+
+fn pause(stop: &AtomicBool, total: Duration) {
+    let until = Instant::now() + total;
+    while Instant::now() < until && !stop.load(Ordering::Relaxed) {
+        thread::sleep(Duration::from_millis(25));
+    }
+}
+
+fn run(
+    port_override: Option<String>,
+    events: Sender<DeviceEvent>,
+    commands: Receiver<HostMsg>,
+    stop: Arc<AtomicBool>,
+) {
+    let mut searching_reported = false;
+    while !stop.load(Ordering::Relaxed) {
+        let port = match port_override.clone() {
+            Some(port) => Some(port),
+            None => find_port().unwrap_or(None),
+        };
+        let Some(port) = port else {
+            if !searching_reported {
+                searching_reported = true;
+                if events.send(DeviceEvent::Searching).is_err() {
+                    return;
+                }
+            }
+            pause(&stop, RETRY);
+            continue;
+        };
+        searching_reported = false;
+
+        // Commands queued while disconnected belong to a layout that is gone.
+        while commands.try_recv().is_ok() {}
+
+        if let Err(error) = session(&port, &events, &commands, &stop) {
+            let reason = format!("{error:#}");
+            if events.send(DeviceEvent::Disconnected { reason }).is_err() {
+                return;
+            }
+        }
+        pause(&stop, RETRY);
+    }
+}
+
+fn session(
+    port_name: &str,
+    events: &Sender<DeviceEvent>,
+    commands: &Receiver<HostMsg>,
+    stop: &AtomicBool,
+) -> Result<()> {
+    let mut port = serialport::new(port_name, protocol::BAUD_RATE)
+        .timeout(Duration::from_millis(100))
+        .open()
+        .with_context(|| format!("cannot open {port_name}"))?;
+    let _ = port.write_data_terminal_ready(true);
+    let _ = port.write_request_to_send(true);
+
+    if events.send(DeviceEvent::Connected { port: port_name.to_owned() }).is_err() {
+        return Ok(());
+    }
+    port.write_all(&HostMsg::GetVersion.encode())?;
+    thread::sleep(WRITE_GAP);
+    port.write_all(&HostMsg::GetLayout.encode())?;
+
+    let mut deframer = Deframer::new();
+    let mut buffer = [0u8; 4096];
+    let mut last_keepalive = Instant::now();
+    let mut last_write = Instant::now();
+
+    while !stop.load(Ordering::Relaxed) {
+        // Reading only what is already waiting keeps the read from blocking,
+        // whatever timeout rules the platform applies.
+        let waiting = port.bytes_to_read().context("serial port lost")? as usize;
+        if waiting > 0 {
+            let n = waiting.min(buffer.len());
+            port.read_exact(&mut buffer[..n]).context("serial read failed")?;
+            for payload in deframer.push(&buffer[..n]) {
+                let outcome = match protocol::decode(&payload) {
+                    Ok(messages) => messages
+                        .into_iter()
+                        .try_for_each(|m| events.send(DeviceEvent::Message(m))),
+                    Err(error) => events.send(DeviceEvent::BadFrame(format!("{error:#}"))),
+                };
+                if outcome.is_err() {
+                    return Ok(());
+                }
+            }
+        }
+
+        // One message at a time with a pause after each: the Core drops
+        // commands that arrive back to back.
+        if last_write.elapsed() >= WRITE_GAP {
+            if let Ok(command) = commands.try_recv() {
+                port.write_all(&command.encode()).context("serial write failed")?;
+                last_write = Instant::now();
+            } else if last_keepalive.elapsed() >= KEEPALIVE {
+                port.write_all(&HostMsg::GetCheck.encode()).context("serial write failed")?;
+                last_keepalive = Instant::now();
+                last_write = Instant::now();
+            }
+        }
+
+        if waiting == 0 {
+            thread::sleep(POLL);
+        }
+    }
+    Ok(())
+}

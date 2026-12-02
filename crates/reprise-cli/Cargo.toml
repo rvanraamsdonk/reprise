@@ -1,0 +1,18 @@
+[package]
+name = "reprise-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Command-line runner for Reprise"
+
+[[bin]]
+name = "reprise"
+path = "src/main.rs"
+
+[dependencies]
+reprise-core = { path = "../reprise-core" }
+anyhow.workspace = true
+clap.workspace = true
+ctrlc.workspace = true
+serde_json.workspace = true

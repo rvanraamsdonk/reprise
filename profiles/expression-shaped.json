@@ -1,0 +1,31 @@
+{
+  "name": "Expression (shaped)",
+  "midi_channel": 1,
+  "pickup": true,
+  "modules": [
+    {
+      "type": "slider3x",
+      "index": 0,
+      "controls": {
+        "slider1": {
+          "label": "Dynamics + expression",
+          "color": "#ff6a00",
+          "outputs": [
+            { "type": "cc", "cc": 1, "curve": { "gamma": 1.4 } },
+            { "type": "cc", "cc": 11, "min": 50, "max": 127 }
+          ]
+        },
+        "slider2": {
+          "label": "Vibrato",
+          "color": "#00d27a",
+          "outputs": [{ "type": "cc", "cc": 21, "max": 110 }]
+        },
+        "slider3": {
+          "label": "Volume",
+          "color": "#ffffff",
+          "outputs": [{ "type": "cc", "cc": 7, "min": 30, "max": 115 }]
+        }
+      }
+    }
+  ]
+}

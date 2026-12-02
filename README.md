@@ -1,0 +1,156 @@
+# Reprise
+
+An open-source driver and editor for the Monogram Creative Console, by Contenu.
+
+Monogram (formerly Palette Gear) stopped operating and its Creator software is
+no longer maintained. Reprise talks to the Core directly, so the hardware keeps
+working without it.
+
+Reprise is an independent project. It is not affiliated with or endorsed by
+Monogram, and it contains none of Monogram's code, firmware or artwork.
+
+## Status
+
+Early. What exists today is the engine and a command-line tool; the editor
+window and tray app come next.
+
+| Part | State |
+|---|---|
+| Connect to the Core, read firmware version and module layout | Works |
+| Read faders live, with a filter for resting flicker | Works |
+| Core route: the Core sends plain MIDI on its own port | Works: three faders, Core buttons and layer switching confirmed by hand |
+| Computer route: curves, ranges, several controllers per fader, 14-bit, pickup | Unit-tested; not yet heard in a DAW, needs a loopback MIDI port (see below) |
+| LED colours | Sent to the modules; result not yet checked by eye |
+| Dials, buttons, Orbiter | Decoded from the protocol, untested |
+| Editor window, tray app, Core display, Cubase MIDI Remote script | Not started |
+
+Tested hardware: Core V2 (firmware 2.0.18) with one 3x slider module, on
+Windows 11.
+
+## Two ways to send MIDI
+
+**Core route.** Reprise programs the Core, and the Core itself sends the MIDI
+on its USB MIDI port, which your DAW sees as "Monogram MIDI". Nothing extra to
+install. The Core cannot shape values, so this route is for plain assignments:
+a fader sends one controller over its full range.
+
+**Computer route.** Reprise reads the faders, shapes the values (curve, range,
+invert, several controllers from one fader, 14-bit, pickup after a layer
+change) and sends them on a MIDI port called "Reprise".
+
+A profile picks its route with `"route": "core"` or `"route": "computer"`.
+Left out, Reprise uses the Core when the profile asks for nothing the Core
+cannot do, and the computer otherwise.
+
+### The "Reprise" MIDI port
+
+- **macOS, Linux:** Reprise creates the port itself.
+- **Windows:** create a port named `Reprise` in
+  [loopMIDI](https://www.tobias-erichsen.de/software/loopmidi.html). Reprise
+  also tries to create one on the fly through the teVirtualMIDI driver that
+  loopMIDI installs, but on a Windows 11 Insider build with the new Windows
+  MIDI Service such ports appeared and stayed silent, so do not rely on it.
+
+`reprise doctor` checks the controller and sends a test message through the
+port and back.
+
+## Build
+
+Rust is the only requirement.
+
+```
+cargo build --release
+cargo test --workspace
+```
+
+The tool is `target/release/reprise`.
+
+## Use
+
+Quit Monogram Creator and its background service first: only one program can
+hold the Core's serial port.
+
+```
+reprise info                      firmware version and attached modules
+reprise monitor                   print what the controls report
+reprise run                       run the built-in expression profile
+reprise run --profile my.json     run your own profile
+reprise run -v                    also print what is sent
+reprise check my.json             check a profile for mistakes
+reprise default-profile           print the built-in profile
+reprise doctor                    test the controller and the MIDI port
+reprise midi-listen "Monogram MIDI"   print what arrives on a MIDI input
+```
+
+On the Core route the Core keeps its programming after `reprise run` stops, so
+the faders go on sending until it is reprogrammed.
+
+The built-in profile is for riding expression with three faders:
+
+| Control | Sends |
+|---|---|
+| Fader 1 | CC 1 (dynamics) |
+| Fader 2 | CC 11 (expression) |
+| Fader 3 | CC 21 (vibrato); CC 7 (volume) while the `volume` layer is on |
+| Core button 1 | Switches the `volume` layer on and off |
+
+## Profiles
+
+Profiles are JSON. See [profiles/expression.json](profiles/expression.json)
+for a plain one and
+[profiles/expression-shaped.json](profiles/expression-shaped.json) for one
+that shapes values.
+
+```json
+{
+  "name": "Example",
+  "midi_channel": 1,
+  "modules": [
+    {
+      "type": "slider3x",
+      "index": 0,
+      "controls": {
+        "slider1": {
+          "label": "Dynamics + expression",
+          "color": "#ff6a00",
+          "outputs": [
+            { "type": "cc", "cc": 1, "curve": { "gamma": 1.4 } },
+            { "type": "cc", "cc": 11, "min": 50, "max": 127 }
+          ]
+        }
+      }
+    }
+  ]
+}
+```
+
+- `type` and `index` pick a module: the first `slider3x` is index 0.
+- Control names: `slider`, `slider1`..`slider3`, `button`, `button1`..`button3`,
+  `dial`, `dial1`..`dial3`, `press`, `press1`..`press3`, `ring`, `x`, `y`.
+- Output types: `cc`, `channel_pressure`, `pitch_bend`. Each takes `min`,
+  `max`, `curve` (`"linear"`, `{"gamma": n}` or `{"points": [[x, y], ...]}`)
+  and `invert`. `cc` also takes `bits: 14`.
+- Button actions: `toggle_layer`, `hold_layer`, `cc`, `note`,
+  `program_change`.
+- `layers` on a control replaces its assignment while that layer is active.
+  With `pickup` (on by default) a fader that changed function waits until it
+  passes the value it last sent, so nothing jumps.
+
+A fader reports 256 positions. A 14-bit output therefore has twice the steps of
+a normal controller, not more.
+
+## Protocol
+
+[docs/PROTOCOL.md](docs/PROTOCOL.md) describes the Core's serial protocol as
+far as Reprise knows it.
+
+## Credits
+
+- [Monobridge](https://github.com/steploca/monobridge) for its published
+  protocol notes.
+- Tobias Erichsen for loopMIDI and the teVirtualMIDI driver.
+
+## License
+
+MIT. See [LICENSE](LICENSE). "Monogram" and "Palette Gear" are names of their
+respective owner and are used here only to say what hardware this works with.

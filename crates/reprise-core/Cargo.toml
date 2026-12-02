@@ -1,0 +1,18 @@
+[package]
+name = "reprise-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Device protocol, profiles and MIDI shaping engine for Reprise"
+
+[dependencies]
+anyhow.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+rmpv.workspace = true
+serialport.workspace = true
+midir.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+libloading.workspace = true
