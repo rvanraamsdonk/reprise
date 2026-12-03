@@ -23,6 +23,8 @@ fn font(name: &str) -> Option<&'static [u8]> {
         "Inter-SemiBold.ttf" => include_bytes!("../ui/fonts/Inter-SemiBold.ttf"),
         "InterDisplay-SemiBold.ttf" => include_bytes!("../ui/fonts/InterDisplay-SemiBold.ttf"),
         "JetBrainsMono-Medium.ttf" => include_bytes!("../ui/fonts/JetBrainsMono-Medium.ttf"),
+        "Inter-OFL.txt" => include_bytes!("../ui/fonts/Inter-OFL.txt"),
+        "JetBrainsMono-OFL.txt" => include_bytes!("../ui/fonts/JetBrainsMono-OFL.txt"),
         _ => return None,
     })
 }
@@ -129,7 +131,7 @@ fn route(app: &App, method: Method, url: &str, body: &str) -> Result<Reply> {
     Ok(match (&method, parts.as_slice()) {
         (Method::Get, [""]) | (Method::Get, ["index.html"]) => Reply {
             status: 200,
-            body: PAGE.as_bytes().to_vec(),
+            body: PAGE.replace("__VERSION__", env!("CARGO_PKG_VERSION")).into_bytes(),
             content_type: "text/html; charset=utf-8",
             extra: vec![],
         },
@@ -137,7 +139,7 @@ fn route(app: &App, method: Method, url: &str, body: &str) -> Result<Reply> {
             Some(bytes) => Reply {
                 status: 200,
                 body: bytes.to_vec(),
-                content_type: "font/ttf",
+                content_type: if name.ends_with(".txt") { "text/plain; charset=utf-8" } else { "font/ttf" },
                 extra: vec![("Cache-Control", "max-age=86400".into())],
             },
             None => Reply::error(404, format!("no font {name}")),

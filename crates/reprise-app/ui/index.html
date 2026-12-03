@@ -446,6 +446,18 @@ dialog{width:280px;padding:12px} dialog h2{font-size:10px} dialog label{font-siz
 .toast{font-size:11px;padding:5px 10px;bottom:24px}
 .about{padding:8px;font-size:10px;gap:4px}
 #rawNote{font-size:9.5px!important}
+
+.menu.right{left:auto;right:4px;width:250px}
+#menuBtn{margin-left:4px} .iconbtn svg{width:12px;height:12px}
+dialog.aboutbox{background:var(--cn-ink);border:none;border-radius:8px;width:300px;padding:22px 24px 18px;text-align:center}
+dialog.aboutbox form{align-items:center;gap:0}
+.aboutbox .an{font-family:var(--disp);font-weight:600;font-size:15px;letter-spacing:.3em;text-transform:uppercase;color:var(--cn-paper);margin-top:10px;padding-left:.3em}
+.aboutbox .am{font-family:var(--disp);font-weight:600;font-size:11.5px;color:var(--cn-ink-muted);margin-top:3px}
+.aboutbox .at{font-size:11px;line-height:1.6;color:var(--cn-ink-muted);margin:12px 0 14px}
+.aboutbox .ab{width:170px;height:22px;border-radius:5px;background:#333b69;color:var(--cn-ink-muted);text-align:center;font-size:10.5px;margin-top:6px}
+.aboutbox .ab:last-child{color:var(--cn-paper)} .aboutbox .ab:hover{background:#3d4678}
+pre.lic{max-height:220px;overflow:auto;white-space:pre-wrap;font-family:var(--mono);font-size:9.5px;color:var(--cn-muted);background:var(--cn-sheet);border-radius:5px;padding:8px;margin:0;user-select:text}
+.drawer .dh .iconbtn{background:none;border:none;box-shadow:none;font-size:14px!important;color:var(--cn-muted)}
 </style>
 </head>
 <body>
@@ -456,8 +468,9 @@ dialog{width:280px;padding:12px} dialog h2{font-size:10px} dialog label{font-siz
   <button class="iconbtn" id="redoBtn" title="Redo (Ctrl+Y)" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l5 5-5 5"/><path d="M20 10H9a5 5 0 0 0 0 10h3"/></svg></button>
   <div class="grow"></div>
   <div class="status wait" id="status"><span class="d"></span><span>Starting</span></div>
-  <button class="iconbtn" id="gearBtn" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg></button>
+  <button class="iconbtn" id="gearBtn" title="Settings"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg></button>
   <div class="maker" title="Contenu"><svg viewBox="0 0 20 20" fill="none"><path d="M15.2 14.37A6.8 6.8 0 1 1 15.2 5.63" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><circle cx="10" cy="10" r="2.6" fill="currentColor"/></svg>contenu</div>
+  <button class="iconbtn" id="menuBtn" title="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button>
 </div>
 <div class="body">
   <div class="desk" id="desk">
@@ -1047,22 +1060,39 @@ function ask({title,text,fields=[],ok="OK",danger}){
 }
 
 /* ---------- profile menu ---------- */
-function closeOverlay(){overlay=null;$("#scrim").classList.remove("open");$("#menu").classList.remove("open");$("#drawer").classList.remove("open");$("#profBtn").classList.remove("open")}
+function closeOverlay(){overlay=null;$("#scrim").classList.remove("open");$("#menu").classList.remove("open");$("#drawer").classList.remove("open");$("#profBtn").classList.remove("open");$("#menuBtn").classList.remove("lit");$("#gearBtn").classList.remove("lit")}
 const appTag=p=>p.apps&&p.apps.length?p.apps[0].replace(/\*|\.exe$/gi,"")+(p.apps.length>1?" +"+(p.apps.length-1):""):null;
-function openMenu(){
-  closeOverlay();overlay="menu";
+function openMenu(main){
+  closeOverlay();overlay=main?"main":"menu";
   const act=(ic,t,fn,cls,sub)=>h("button",{class:"mi"+(cls?" "+cls:""),onclick:()=>{closeOverlay();fn()}},h("span",{class:"ic"},ic),sub?h("div",{},t,h("span",{class:"sub"},sub)):t);
   const apps=(profile.apps||[]).join(", ");
-  $("#menu").replaceChildren(
+  const menu=$("#menu");menu.classList.toggle("right",!!main);
+  if(!main) menu.replaceChildren(
     h("div",{class:"grp"},h("div",{class:"h"},"Profiles"),...profiles.map(p=>h("button",{class:"mi"+(p.file===file?" cur":""),onclick:()=>{closeOverlay();if(p.file!==file)activate(p.file)}},
-      h("span",{class:"ck"},p.file===file?"✓":""),p.file===file&&logoUrl(profile.logo)?h("img",{src:logoUrl(profile.logo),alt:""}):null,p.file===file?profile.name:p.name,appTag(p.file===file?profile:p)?h("span",{class:"app"},appTag(p.file===file?profile:p)):null))),
-    h("div",{class:"grp"},act("+","New profile from this desk",newProfile),act("⧉","Save a copy as…",copyProfile),act("✎","Rename",renameProfile)),
+      h("span",{class:"ck"},p.file===file?"✓":""),p.file===file&&logoUrl(profile.logo)?h("img",{src:logoUrl(profile.logo),alt:""}):null,p.file===file?profile.name:p.name,appTag(p.file===file?profile:p)?h("span",{class:"app"},appTag(p.file===file?profile:p)):null))));
+  else menu.replaceChildren(
+    h("div",{class:"grp"},act("+","New profile from this desk",newProfile),act("⧉","Save a copy as…",copyProfile),act("✎","Rename “"+profile.name+"”",renameProfile),act("×","Delete “"+profile.name+"”…",deleteProfile,"danger")),
     h("div",{class:"grp"},
       act("◎",apps?"Used when "+appTag(profile)+" is in front":"Use with a program…",programs,null,apps?apps+(settings.follow_apps?"":" · switching is off"):"Bring this profile up when that program is in front"),
       act("⇪","Install in Cubase MIDI Remote",cubase,null,"Shows these controls in Cubase, ready to map"),
-      act("⚙","Profile options",profileOptions,null,`Channel ${profile.midi_channel} · sent by ${routeName(profile.route)}`)),
-    h("div",{class:"grp"},act("×","Delete profile…",deleteProfile,"danger")));
-  $("#scrim").classList.add("open");$("#menu").classList.add("open");$("#profBtn").classList.add("open");
+      act("♪","Profile options",profileOptions,null,`Channel ${profile.midi_channel} · sent by ${routeName(profile.route)}`)),
+    h("div",{class:"grp"},act("○","About Reprise",showAbout)));
+  $("#scrim").classList.add("open");menu.classList.add("open");$(main?"#menuBtn":"#profBtn").classList.add(main?"lit":"open");
+}
+/* The Contenu About box: on ink, ring mark with the product's dot, name, maker, version. */
+function showAbout(){
+  const d=$("#dlg");
+  const mark=`<svg viewBox="0 0 76 76" width="76" height="76" fill="none"><path d="M45.8 47.3A12.2 12.2 0 1 1 45.8 28.7" transform="translate(-21.3 -21.3) scale(1.56)" stroke="var(--cn-paper)" stroke-width="3.2" stroke-linecap="round"/><circle cx="38" cy="38" r="9.9" fill="var(--cn-dot-reprise)"/></svg>`;
+  const lic=async()=>{
+    let t="";for(const f of["Inter-OFL.txt","JetBrainsMono-OFL.txt"]){try{t+=(f.startsWith("Inter")?"Inter":"JetBrains Mono")+" (SIL Open Font License 1.1)\n\n"+(await(await fetch("fonts/"+f)).text()).trim()+"\n\n"}catch{}}
+    d.className="";d.replaceChildren(h("form",{method:"dialog"},h("h2",{},"Third-party licences"),h("pre",{class:"lic"},t.trim()),h("div",{class:"btns"},h("button",{class:"act quiet"},"Close"))));
+  };
+  d.className="aboutbox";
+  d.replaceChildren(h("form",{method:"dialog"},
+    h("div",{html:mark}),h("div",{class:"an"},"Reprise"),h("div",{class:"am"},"by contenu"),
+    h("div",{class:"at"},"For Monogram Creative Console and Palette modules",h("br"),"Version __VERSION__",h("br"),"© "+new Date().getFullYear()+" Contenu"),
+    h("button",{type:"button",class:"ab",onclick:lic},"Third-party licences…"),h("button",{class:"ab"},"Close")));
+  d.oncancel=null;d.onclose=()=>{d.className=""};d.showModal();
 }
 const routeName=r=>({core:"the Core",computer:"the computer"}[r]||"whichever fits");
 async function newProfile(){
@@ -1176,7 +1206,7 @@ function drawerShell(title,...body){
   $("#scrim").classList.add("open");$("#drawer").classList.add("open");
 }
 function openSettings(){
-  closeOverlay();overlay="settings";
+  closeOverlay();overlay="settings";$("#gearBtn").classList.add("lit");
   const tog=(on,fn,label)=>h("button",{class:"toggle"+(on?" on":""),title:label,"aria-pressed":String(!!on),onclick:fn});
   const ports=h("datalist",{id:"ports"});
   api("GET","/api/midi-ports").then(p=>{for(const n of p.outputs)ports.append(h("option",{value:n}))}).catch(()=>{});
@@ -1188,7 +1218,7 @@ function openSettings(){
     live&&live.midi_error?h("div",{class:"note warn"},live.midi_error):null,
     h("div",{class:"lab"},"MIDI port of the computer"),
     h("input",{type:"text",value:settings.midi_port||"",placeholder:"Reprise",list:"ports",style:"user-select:text",onchange:e=>putSettings({midi_port:e.target.value.trim()||null})}),ports,
-    h("div",{class:"note"},"Used when the computer sends the MIDI. On Windows, make a port with this name in loopMIDI, and pick it as an input in your music program."),
+    h("div",{class:"note"},"For profiles the computer sends. On Windows, make this port in loopMIDI."),
     h("div",{class:"lab"},"Core display"),
     h("div",{class:"row"},h("span",{},"Show the profile and labels"),tog(on,()=>putSettings({display:on?"off":"labels"}),"Core display")),
     h("div",{class:"row"},h("span",{},"Turned"),h("div",{class:"seg"},...[0,90,180,270].map(n=>h("button",{class:n===rot?"on":"",onclick:()=>putSettings({display_rotate:n})},n+"°")))),
@@ -1199,8 +1229,7 @@ function openSettings(){
     h("div",{class:"row"},h("span",{},"Start with Windows, in the tray"),tog(settings.start_with_windows,()=>putSettings({start_with_windows:!settings.start_with_windows}),"Start with Windows")),
     h("div",{class:"lab"},"Files"),
     h("div",{class:"note",style:"user-select:text;word-break:break-all"},home),
-    live&&live.last_error?[h("div",{class:"lab"},"Last problem"),h("div",{class:"note warn",style:"user-select:text"},live.last_error)]:null,
-    h("div",{class:"about"},h("div",{class:"badge"},h("i"),"Reprise"),h("div",{},"For Monogram Creative Console and Palette modules. Not affiliated with Monogram."),h("div",{class:"maker",html:RING+"contenu"})));
+    live&&live.last_error?[h("div",{class:"lab"},"Last problem"),h("div",{class:"note warn",style:"user-select:text"},live.last_error)]:null);
 }
 function fillLog(){
   const box=$("#logBox"); if(!box) return;
@@ -1221,6 +1250,7 @@ function openActivity(){
 
 /* ---------- wiring ---------- */
 $("#profBtn").onclick=()=>overlay==="menu"?closeOverlay():openMenu();
+$("#menuBtn").onclick=()=>overlay==="main"?closeOverlay():openMenu(true);
 $("#gearBtn").onclick=()=>overlay==="settings"?closeOverlay():openSettings();
 $("#actBtn").onclick=openActivity;
 $("#scrim").onclick=closeOverlay;
