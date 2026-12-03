@@ -40,6 +40,8 @@ pub enum Command {
     ProfilesChanged,
     /// Draw the display again.
     Redraw,
+    /// On: use the controller. Off: let go of it, without quitting.
+    Power(bool),
 }
 
 #[derive(Debug, Clone, Serialize, PartialEq)]
@@ -74,7 +76,7 @@ pub struct Recent {
 /// Everything the window shows about the running state.
 #[derive(Debug, Clone, Serialize, Default, PartialEq)]
 pub struct Live {
-    /// "searching", "connected" or "disconnected".
+    /// "searching", "connected" or "off".
     pub connection: String,
     pub port: Option<String>,
     pub firmware: Option<String>,
@@ -155,6 +157,8 @@ struct Runtime {
     raw: std::collections::BTreeMap<u8, String>,
     last_error: Option<String>,
     revision: u64,
+    demo: bool,
+    off: bool,
 }
 
 impl Runtime {
@@ -190,6 +194,8 @@ impl Runtime {
             raw: Default::default(),
             last_error: None,
             revision: 0,
+            demo,
+            off: false,
             store,
         };
         runtime.refresh_app_profiles();
@@ -301,6 +307,29 @@ impl Runtime {
                 self.display_drawn = false;
                 self.schedule_display(Duration::ZERO);
             }
+            Command::Power(on) if on == self.off => {
+                if on {
+                    self.device =
+                        if self.demo { Link::Demo(Demo::new()) } else { Link::Device(Device::spawn(None)) };
+                } else {
+                    // The Core keeps its own actions after the port closes:
+                    // take them away first, so that off means silent.
+                    let ids: Vec<u32> =
+                        self.engine.layout().modules.iter().map(|m| m.local_id as u32).collect();
+                    for id in ids {
+                        self.device.send(HostMsg::ClearAction(id));
+                    }
+                    std::thread::sleep(Duration::from_millis(250));
+                    self.device = Link::Off;
+                    let events = self.engine.set_layout(Default::default());
+                    drop(events);
+                    self.connected = false;
+                    self.port = None;
+                    self.raw.clear();
+                }
+                self.off = !on;
+            }
+            Command::Power(_) => {}
         }
     }
 
@@ -463,7 +492,14 @@ impl Runtime {
             _ => "core",
         };
         let next = Live {
-            connection: if self.connected { "connected" } else { "searching" }.into(),
+            connection: if self.off {
+                "off"
+            } else if self.connected {
+                "connected"
+            } else {
+                "searching"
+            }
+            .into(),
             port: self.port.clone(),
             firmware: self.firmware.clone(),
             modules,

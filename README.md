@@ -193,3 +193,9 @@ The window follows the Contenu design system (tokens, hardware keys, LCD
 readout, amber for what is live), as in the Contenu VST3 instruments. The
 bundled typefaces, Inter and JetBrains Mono, are under the SIL Open Font
 License (`crates/reprise-app/ui/fonts`).
+
+## Windows installer
+
+`installer/reprise.iss` (Inno Setup 6) makes `target\installer\Reprise-Setup.exe`
+after `cargo build --release`: a per-user install with optional desktop icon
+and start at sign-in.

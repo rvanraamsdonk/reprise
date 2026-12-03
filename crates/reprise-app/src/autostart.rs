@@ -34,3 +34,25 @@ pub fn set(enabled: bool) -> Result<()> {
 pub fn set(_enabled: bool) -> Result<()> {
     Ok(())
 }
+
+/// Whether Windows starts Reprise at sign-in now; `None` when that cannot
+/// be told. The installer sets this too, so the registry is the truth.
+#[cfg(windows)]
+pub fn enabled() -> Option<bool> {
+    use std::os::windows::process::CommandExt;
+    use std::process::Command;
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    let status = Command::new("reg")
+        .creation_flags(CREATE_NO_WINDOW)
+        .args(["query", RUN_KEY, "/v", "Reprise"])
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .status()
+        .ok()?;
+    Some(status.success())
+}
+
+#[cfg(not(windows))]
+pub fn enabled() -> Option<bool> {
+    None
+}

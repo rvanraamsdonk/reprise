@@ -79,6 +79,8 @@ impl Demo {
 pub enum Link {
     Device(Device),
     Demo(Demo),
+    /// Reprise is switched off: nothing comes in, nothing goes out.
+    Off,
 }
 
 impl Link {
@@ -92,6 +94,10 @@ impl Link {
                 }
                 demo.queue.pop_front()
             }
+            Link::Off => {
+                std::thread::sleep(timeout);
+                None
+            }
         }
     }
 
@@ -99,6 +105,7 @@ impl Link {
         match self {
             Link::Device(d) => d.events().try_recv().ok(),
             Link::Demo(demo) => demo.queue.pop_front(),
+            Link::Off => None,
         }
     }
 
@@ -114,6 +121,7 @@ impl Link {
                     }));
                 }
             }
+            Link::Off => {}
         }
     }
 

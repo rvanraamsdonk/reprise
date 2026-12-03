@@ -23,38 +23,16 @@ pub fn message_box(text: &str) {
     }
 }
 
-/// Three orange faders on a dark tile.
+/// The Contenu ring mark with Reprise's dot.
 fn icon() -> Icon {
-    const N: usize = 32;
-    let mut rgba = vec![0u8; N * N * 4];
-    for y in 0..N {
-        for x in 0..N {
-            let i = (y * N + x) * 4;
-            // Rounded tile.
-            let (dx, dy) = ((x as i32 - 15).abs().max(0), (y as i32 - 15).abs().max(0));
-            let corner = dx > 11 && dy > 11 && (dx - 11).pow(2) + (dy - 11).pow(2) > 16;
-            if corner {
-                continue;
-            }
-            let mut c = [32u8, 32, 36, 255];
-            // Fader tracks at x 8, 15, 22, caps at different heights.
-            for (track, cap) in [(8usize, 18usize), (15, 9), (22, 14)] {
-                if x >= track && x < track + 2 && (5..27).contains(&y) {
-                    c = [90, 90, 96, 255];
-                }
-                if x + 2 >= track && x < track + 4 && y >= cap && y < cap + 5 {
-                    c = [255, 140, 40, 255];
-                }
-            }
-            rgba[i..i + 4].copy_from_slice(&c);
-        }
-    }
-    Icon::from_rgba(rgba, N as u32, N as u32).expect("icon size is valid")
+    let rgba = include_bytes!("../ui/icon32.rgba").to_vec();
+    Icon::from_rgba(rgba, 32, 32).expect("icon size is valid")
 }
 
 struct Menus {
     open: MenuItem,
     follow: CheckMenuItem,
+    on: CheckMenuItem,
     quit: MenuItem,
     /// Profile menu entries and the file each stands for.
     profiles: Vec<(CheckMenuItem, String)>,
@@ -76,22 +54,27 @@ fn build(store: &Store, runtime: &Handle) -> Result<(Menu, Menus)> {
     }
     let follow =
         CheckMenuItem::new("Switch with the program in front", true, store.settings().follow_apps, None);
+    let on = CheckMenuItem::new("On", true, runtime.live().connection != "off", None);
     let quit = MenuItem::new("Quit Reprise", true, None);
     menu.append_items(&[
         &open,
+        &on,
         &PredefinedMenuItem::separator(),
         &submenu,
         &follow,
         &PredefinedMenuItem::separator(),
         &quit,
     ])?;
-    Ok((menu, Menus { open, follow, quit, profiles, built_from: (entries, active) }))
+    Ok((menu, Menus { open, follow, on, quit, profiles, built_from: (entries, active) }))
 }
 
 fn tooltip(runtime: &Handle) -> String {
     let live = runtime.live();
-    let state =
-        if live.connection == "connected" { "controller connected" } else { "looking for the controller" };
+    let state = match live.connection.as_str() {
+        "connected" => "controller connected",
+        "off" => "off",
+        _ => "looking for the controller",
+    };
     format!("Reprise: {} ({state})", live.profile_name)
 }
 
@@ -128,6 +111,8 @@ pub fn run(port: u16, store: Arc<Store>, runtime: Handle) -> Result<()> {
                 crate::open_window(port);
             } else if event.id == menus.quit.id() {
                 return Ok(());
+            } else if event.id == menus.on.id() {
+                runtime.send(Command::Power(menus.on.is_checked()));
             } else if event.id == menus.follow.id() {
                 let mut settings = store.settings();
                 settings.follow_apps = menus.follow.is_checked();
@@ -155,6 +140,7 @@ pub fn run(port: u16, store: Arc<Store>, runtime: Handle) -> Result<()> {
                 }
             }
             menus.follow.set_checked(store.settings().follow_apps);
+            menus.on.set_checked(runtime.live().connection != "off");
         }
         std::thread::sleep(Duration::from_millis(30));
     }

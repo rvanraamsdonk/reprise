@@ -34,6 +34,8 @@ fn parse_args() -> Result<Args> {
                 println!("reprise-app [--hidden] [--demo] [--port N]\n\nRuns Reprise with its tray icon and configuration window.");
                 std::process::exit(0);
             }
+            // Started through the reprise: link the window uses when Reprise is not running.
+            link if link.starts_with("reprise:") => args.hidden = true,
             other => anyhow::bail!("unknown argument {other}"),
         }
     }
@@ -97,6 +99,13 @@ fn run() -> Result<()> {
             return Ok(());
         }
     };
+    if let Some(on) = reprise_app::autostart::enabled() {
+        let mut settings = store.settings();
+        if settings.start_with_windows != on {
+            settings.start_with_windows = on;
+            let _ = store.save_settings(&settings);
+        }
+    }
     let runtime: Handle = runtime::start(store.clone(), args.demo)?;
     let app = App { store: store.clone(), runtime: runtime.clone(), port: args.port };
     std::thread::Builder::new().name("reprise-http".into()).spawn(move || server::serve(server, app))?;

@@ -135,6 +135,12 @@ fn route(app: &App, method: Method, url: &str, body: &str) -> Result<Reply> {
             content_type: "text/html; charset=utf-8",
             extra: vec![],
         },
+        (Method::Get, ["favicon.ico"]) | (Method::Get, ["icon.png"]) => Reply {
+            status: 200,
+            body: include_bytes!("../ui/icon32.png").to_vec(),
+            content_type: "image/png",
+            extra: vec![("Cache-Control", "max-age=86400".into())],
+        },
         (Method::Get, ["fonts", name]) => match font(name) {
             Some(bytes) => Reply {
                 status: 200,
@@ -193,6 +199,11 @@ fn route(app: &App, method: Method, url: &str, body: &str) -> Result<Reply> {
             crate::autostart::set(settings.start_with_windows)?;
             store.save_settings(&settings)?;
             app.runtime.send(Command::Settings(settings));
+            Reply::json(json!({ "ok": true }))
+        }
+        (Method::Post, ["api", "power"]) => {
+            let on = serde_json::from_str::<Value>(body)?.get("on").and_then(Value::as_bool).unwrap_or(true);
+            app.runtime.send(Command::Power(on));
             Reply::json(json!({ "ok": true }))
         }
         (Method::Post, ["api", "redraw"]) => {
