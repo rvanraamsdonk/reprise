@@ -1202,7 +1202,7 @@ document.addEventListener("keydown",e=>{
 let rz=0;new ResizeObserver(()=>{cancelAnimationFrame(rz);rz=requestAnimationFrame(renderDesk)}).observe($("#desk"));
 window.addEventListener("beforeunload",()=>{if(dirty&&profile)fetch("/api/profiles/"+encodeURIComponent(file),{method:"PUT",headers:HDR,body:JSON.stringify(profile),keepalive:true})});
 
-try{if(matchMedia("(display-mode: standalone)").matches||!window.menubar||!window.menubar.visible){if(localStorage.getItem("size")!=="3"){localStorage.setItem("size","3");window.resizeTo(780,400)}}}catch{}
+try{if(matchMedia("(display-mode: standalone)").matches||!window.menubar||!window.menubar.visible){if(localStorage.getItem("size")!=="4"){localStorage.setItem("size","4");const W=1160,H=540,z=clamp((outerWidth-16)/innerWidth,.5,3)||1;window.resizeTo(Math.round(W/z),Math.round(H/z));setTimeout(()=>{if(Math.abs(outerWidth-W)>24)window.resizeTo(W,H)},300)}}}catch{}
 (async()=>{
   try{
     await loadProfiles();
