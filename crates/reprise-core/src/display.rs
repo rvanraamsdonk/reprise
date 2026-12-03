@@ -282,11 +282,17 @@ mod tests {
     fn a_logo_fills_the_screen_alone_and_transparency_is_black() {
         // 2x2 logo: opaque red, transparent white, opaque red, transparent white.
         let rgba = vec![255, 0, 0, 255, 255, 255, 255, 0, 255, 0, 0, 255, 255, 255, 255, 0];
-        let with = |title: &str| Screen { title: title.into(), subtitle: String::new(), lines: vec![("X".into(), None)], logo: Some((2, rgba.clone())) };
+        let with = |title: &str| Screen {
+            title: title.into(),
+            subtitle: String::new(),
+            lines: vec![("X".into(), None)],
+            logo: Some((2, rgba.clone())),
+        };
         let img = render(&with("A"), 0);
         // Name and labels are not drawn: the image does not depend on them.
         assert_eq!(img, render(&with("Something else"), 0));
-        let px = |x: usize, y: usize| u16::from_be_bytes([img[(y * 240 + x) * 2], img[(y * 240 + x) * 2 + 1]]);
+        let px =
+            |x: usize, y: usize| u16::from_be_bytes([img[(y * 240 + x) * 2], img[(y * 240 + x) * 2 + 1]]);
         assert_eq!(px(0, 0), 0xF800, "left edge is the logo's red");
         assert_eq!(px(239, 239), 0, "transparent right edge is black");
     }
