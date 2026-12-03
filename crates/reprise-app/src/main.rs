@@ -114,10 +114,8 @@ fn run() -> Result<()> {
         }
     };
     if let Some(on) = reprise_app::autostart::enabled() {
-        let mut settings = store.settings();
-        if settings.start_with_windows != on {
-            settings.start_with_windows = on;
-            let _ = store.save_settings(&settings);
+        if store.settings().start_with_windows != on {
+            let _ = store.update_settings(|s| s.start_with_windows = on);
         }
     }
     let runtime: Handle = runtime::start(store.clone(), args.demo)?;

@@ -34,8 +34,18 @@ pub struct Settings {
     pub start_with_windows: bool,
 }
 
+impl Settings {
+    /// The MIDI port for the computer route, "Reprise" when none is set.
+    pub fn midi_port_name(&self) -> String {
+        self.midi_port.clone().filter(|p| !p.trim().is_empty()).unwrap_or_else(|| "Reprise".into())
+    }
+}
+
 pub struct Store {
     dir: PathBuf,
+    /// Serialises changes to settings.json between the tray, the runtime
+    /// and the web API.
+    settings_lock: std::sync::Mutex<()>,
 }
 
 /// The folder Reprise keeps its files in. `REPRISE_HOME` overrides it.
@@ -101,7 +111,7 @@ impl Store {
         let profiles = dir.join("profiles");
         let fresh = !profiles.exists();
         fs::create_dir_all(&profiles).with_context(|| format!("cannot create {}", profiles.display()))?;
-        let store = Store { dir };
+        let store = Store { dir, settings_lock: std::sync::Mutex::new(()) };
         if fresh {
             fs::write(profiles.join("cubase.json"), DEFAULT_PROFILE_JSON)?;
             fs::write(profiles.join("expression-shaped.json"), SHAPED_PROFILE_JSON)?;
@@ -129,8 +139,23 @@ impl Store {
     }
 
     pub fn save_settings(&self, settings: &Settings) -> Result<()> {
+        let _guard = self.settings_lock.lock().unwrap_or_else(|e| e.into_inner());
+        self.write_settings(settings)
+    }
+
+    fn write_settings(&self, settings: &Settings) -> Result<()> {
         fs::write(self.settings_path(), serde_json::to_string_pretty(settings)?)
             .context("cannot save settings")
+    }
+
+    /// Reads, changes and saves the settings in one step, so that two
+    /// changes made at the same time cannot undo each other.
+    pub fn update_settings(&self, change: impl FnOnce(&mut Settings)) -> Result<Settings> {
+        let _guard = self.settings_lock.lock().unwrap_or_else(|e| e.into_inner());
+        let mut settings = self.settings();
+        change(&mut settings);
+        self.write_settings(&settings)?;
+        Ok(settings)
     }
 
     /// Every readable profile, sorted by name.

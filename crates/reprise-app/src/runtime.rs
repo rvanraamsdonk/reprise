@@ -294,13 +294,18 @@ impl Runtime {
             }
             Command::Settings(settings) => {
                 let port_changed = settings.midi_port != self.settings.midi_port;
+                let display_changed = (&settings.display, settings.display_rotate)
+                    != (&self.settings.display, self.settings.display_rotate);
                 self.settings = settings;
                 if port_changed {
                     self.sink = None;
                     self.sink_tried = None;
                 }
-                self.display_drawn = false;
-                self.schedule_display(Duration::ZERO);
+                // Only a change to the display redraws it: a redraw blanks the screen first.
+                if display_changed {
+                    self.display_drawn = false;
+                    self.schedule_display(Duration::ZERO);
+                }
             }
             Command::ProfilesChanged => self.refresh_app_profiles(),
             Command::Redraw => {
@@ -374,9 +379,7 @@ impl Runtime {
         }
         match self.store.load(&file) {
             Ok(profile) => {
-                let mut settings = self.store.settings();
-                settings.active = Some(file.clone());
-                if let Err(e) = self.store.save_settings(&settings) {
+                if let Err(e) = self.store.update_settings(|s| s.active = Some(file.clone())) {
                     self.error(format!("{e:#}"));
                 }
                 self.command(Command::Apply { file, profile });
@@ -386,7 +389,7 @@ impl Runtime {
     }
 
     fn midi_port(&self) -> String {
-        self.settings.midi_port.clone().filter(|p| !p.trim().is_empty()).unwrap_or_else(|| "Reprise".into())
+        self.settings.midi_port_name()
     }
 
     /// Opens the MIDI port when the computer route needs it, retrying now and then.

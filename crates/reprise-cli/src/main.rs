@@ -129,9 +129,9 @@ fn export_cubase(path: &std::path::Path, midi_out: &str, out: Option<PathBuf>) -
         Some(out) => {
             std::fs::write(&out, script)?;
             println!(
-                "Wrote {}. Cubase looks for it in Documents\\{}",
+                "Wrote {}. Cubase looks for it in {}",
                 out.display(),
-                reprise_core::cubase::script_path().display()
+                std::path::Path::new("Documents").join(reprise_core::cubase::script_path()).display()
             );
         }
         None => print!("{script}"),

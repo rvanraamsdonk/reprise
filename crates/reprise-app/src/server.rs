@@ -169,13 +169,14 @@ fn route(app: &App, method: Method, url: &str, body: &str) -> Result<Reply> {
             let profile = parse_profile(body)?;
             store.save(file, &profile)?;
             app.runtime.send(Command::ProfilesChanged);
-            if app.runtime.live().active == *file {
+            // The settings, not the runtime's published state, which can lag a switch.
+            if store.settings().active.as_deref() == Some(*file) {
                 app.runtime.send(Command::Apply { file: file.to_string(), profile });
             }
             Reply::json(json!({ "ok": true }))
         }
         (Method::Delete, ["api", "profiles", file]) => {
-            if app.runtime.live().active == *file {
+            if store.settings().active.as_deref() == Some(*file) {
                 bail!("this profile is in use; switch to another one first");
             }
             store.delete(file)?;
@@ -185,21 +186,22 @@ fn route(app: &App, method: Method, url: &str, body: &str) -> Result<Reply> {
         (Method::Post, ["api", "activate"]) => {
             let FileArg { file } = serde_json::from_str(body)?;
             let profile = store.load(&file)?;
-            let mut settings = store.settings();
-            settings.active = Some(file.clone());
-            store.save_settings(&settings)?;
+            store.update_settings(|s| s.active = Some(file.clone()))?;
             app.runtime.send(Command::Apply { file, profile });
             Reply::json(json!({ "ok": true }))
         }
         (Method::Put, ["api", "settings"]) => {
-            let mut settings: Settings = serde_json::from_str(body).context("settings are not valid")?;
-            if ![0, 90, 180, 270].contains(&settings.display_rotate) {
+            let new: Settings = serde_json::from_str(body).context("settings are not valid")?;
+            if ![0, 90, 180, 270].contains(&new.display_rotate) {
                 bail!("display rotation must be 0, 90, 180 or 270");
             }
-            // The active profile is chosen through /api/activate only.
-            settings.active = store.settings().active;
-            crate::autostart::set(settings.start_with_windows)?;
-            store.save_settings(&settings)?;
+            crate::autostart::set(new.start_with_windows)?;
+            let settings = store.update_settings(|s| {
+                // The active profile is chosen through /api/activate only.
+                let active = s.active.take();
+                *s = new;
+                s.active = active;
+            })?;
             app.runtime.send(Command::Settings(settings));
             Reply::json(json!({ "ok": true }))
         }
@@ -251,7 +253,7 @@ fn parse_profile(body: &str) -> Result<Profile> {
 fn cubase_script(app: &App, file: &str) -> Result<(Profile, String)> {
     let profile = app.store.load(file)?;
     let settings = app.store.settings();
-    let computer_port = settings.midi_port.unwrap_or_else(|| "Reprise".into());
+    let computer_port = settings.midi_port_name();
     let port = cubase::port_name(&profile, &computer_port);
     let script = cubase::script(&profile, &port);
     Ok((profile, script))

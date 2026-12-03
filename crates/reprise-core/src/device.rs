@@ -141,9 +141,10 @@ impl Queues {
         if let Ok(message) = self.commands.try_recv() {
             return Some(message);
         }
-        let current = self.batch.load(Ordering::Relaxed);
         while let Ok((id, message)) = self.bulk.try_recv() {
-            if id == current {
+            // Read the current batch for each message: one queued while this
+            // loop runs is newer, not stale.
+            if id >= self.batch.load(Ordering::Relaxed) {
                 return Some(message);
             }
         }
@@ -239,7 +240,7 @@ fn session(port_name: &str, events: &Sender<DeviceEvent>, queues: &Queues, stop:
 
         // One message at a time with a pause after each: the Core drops
         // commands that arrive back to back.
-        if !answered && asked.elapsed() >= HANDSHAKE_RETRY {
+        if !answered && asked.elapsed() >= HANDSHAKE_RETRY && last_write.elapsed() >= gap {
             ask(&mut port).context("serial write failed")?;
             asked = Instant::now();
             last_write = Instant::now();

@@ -168,17 +168,19 @@ pub fn run(port: u16, store: Arc<Store>, runtime: Handle) -> Result<()> {
             } else if event.id == menus.on.id() {
                 runtime.send(Command::Power(menus.on.is_checked()));
             } else if event.id == menus.follow.id() {
-                let mut settings = store.settings();
-                settings.follow_apps = menus.follow.is_checked();
-                if store.save_settings(&settings).is_ok() {
+                let follow = menus.follow.is_checked();
+                if let Ok(settings) = store.update_settings(|s| s.follow_apps = follow) {
                     runtime.send(Command::Settings(settings));
                 }
             } else if let Some((_, file)) = menus.profiles.iter().find(|(item, _)| event.id == *item.id()) {
                 if let Ok(profile) = store.load(file) {
-                    let mut settings = store.settings();
-                    settings.active = Some(file.clone());
-                    let _ = store.save_settings(&settings);
+                    let _ = store.update_settings(|s| s.active = Some(file.clone()));
                     runtime.send(Command::Apply { file: file.clone(), profile });
+                }
+                // A click toggles the item it hits; only the chosen profile stays checked.
+                let chosen = file.clone();
+                for (item, file) in &menus.profiles {
+                    item.set_checked(*file == chosen);
                 }
             }
         }

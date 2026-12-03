@@ -33,6 +33,9 @@ pub trait MidiSink: Send {
 struct MidirSink {
     connection: MidiOutputConnection,
     description: String,
+    /// A MIDI output of the same name that ignores what it gets. Cubase's
+    /// MIDI Remote finds a device by an input and output pair.
+    _partner: Option<midir::MidiInputConnection<()>>,
 }
 
 impl MidiSink for MidirSink {
@@ -76,16 +79,23 @@ fn open_existing(name: &str) -> Result<Option<Box<dyn MidiSink>>> {
     Ok(Some(Box::new(MidirSink {
         connection,
         description: format!("existing MIDI port \"{}\"", names[index]),
+        _partner: None,
     })))
 }
 
 #[cfg(unix)]
 fn open_virtual(name: &str) -> Result<Box<dyn MidiSink>> {
-    use midir::os::unix::VirtualOutput;
+    use midir::os::unix::{VirtualInput, VirtualOutput};
     let out = MidiOutput::new(CLIENT_NAME).map_err(|e| anyhow!("MIDI is not available: {e}"))?;
     let connection =
         out.create_virtual(name).map_err(|e| anyhow!("cannot create virtual MIDI port \"{name}\": {e}"))?;
-    Ok(Box::new(MidirSink { connection, description: format!("virtual MIDI port \"{name}\"") }))
+    let partner =
+        MidiInput::new(CLIENT_NAME).ok().and_then(|input| input.create_virtual(name, |_, _, _| {}, ()).ok());
+    Ok(Box::new(MidirSink {
+        connection,
+        description: format!("virtual MIDI port \"{name}\""),
+        _partner: partner,
+    }))
 }
 
 #[cfg(windows)]

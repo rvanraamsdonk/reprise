@@ -141,7 +141,11 @@ pub fn script(profile: &Profile, port: &str) -> String {
                 "Knob" => (1.5, 1.5),
                 _ => (1.5, 1.0),
             };
-            let _ = writeln!(elements_js, "// {}", element.label.replace('\n', " "));
+            let _ = writeln!(
+                elements_js,
+                "// {}",
+                element.label.replace(['\n', '\r', '\u{2028}', '\u{2029}'], " ")
+            );
             let _ = writeln!(elements_js, "var {var} = surface.make{}({x}, 2, {w}, {h})", element.kind);
             if element.kind == "Fader" {
                 let _ = writeln!(elements_js, "{var}.setTypeVertical()");
