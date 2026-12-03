@@ -21,7 +21,8 @@ window) are in place. Parts marked untested below still need the hardware.
 | Core route: the Core sends plain MIDI on its own port | Works: three faders, Core buttons confirmed by hand |
 | Computer route: curves, ranges, several controllers per fader, 14-bit | Unit-tested; not yet heard in a DAW, needs a loopback MIDI port (see below) |
 | LED colours | Sent to the modules; result not yet checked by eye |
-| Dials, buttons, Orbiter | Decoded from the protocol, untested |
+| Modules: Core, Slider | Checked on hardware |
+| Modules: Dial, Essential Keys, Orbiter (and the older Palette button, dial, slider) | Read from the protocol notes, untested. The module's panel shows its last raw report, to check the reading against |
 | App: tray icon, configuration window, profile switching by program | Built and tried with a pretend controller; not yet on hardware |
 | Core display (profile logo, name, labels) | Protocol from Monobridge's notes; untested here |
 | Cubase MIDI Remote script export | Generated; not yet loaded in Cubase |

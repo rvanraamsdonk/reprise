@@ -206,6 +206,45 @@ mod tests {
     }
 
     #[test]
+    fn essential_keys_are_a_bit_mask() {
+        let got = read_controls(ModuleKind::Button3x, &[0b101, 0, 0, 0]);
+        assert_eq!(got[0].1, ControlValue::Pressed(true));
+        assert_eq!(got[1].1, ControlValue::Pressed(false));
+        assert_eq!(got[2].1, ControlValue::Pressed(true));
+    }
+
+    #[test]
+    fn dial_module_reads_three_turns_and_pushes() {
+        let got = read_controls(ModuleKind::Dial3x, &[0b010, 1, 0xff, 0, 0, 0, 0, 0]);
+        assert_eq!(got[0], ("dial1", ControlValue::Ticks(1)));
+        assert_eq!(got[1], ("dial2", ControlValue::Ticks(-1)));
+        assert_eq!(got[2], ("dial3", ControlValue::Ticks(0)));
+        assert_eq!(got[4], ("press2", ControlValue::Pressed(true)));
+    }
+
+    #[test]
+    fn orbiter_tilt_rests_in_the_middle() {
+        let got = read_controls(ModuleKind::Orbiter, &[0xfe, 0, 0, 0, 0, 0, 127, 0]);
+        assert_eq!(got[0], ("ring", ControlValue::Ticks(-2)));
+        assert_eq!(got[1], ("x", ControlValue::Position(128)));
+        assert_eq!(got[2], ("y", ControlValue::Position(255)));
+    }
+
+    #[test]
+    fn every_lineup_module_has_a_type() {
+        for (id, kind) in [
+            (25, ModuleKind::Core),
+            (8, ModuleKind::Button3x),
+            (9, ModuleKind::Dial3x),
+            (10, ModuleKind::Slider3x),
+            (24, ModuleKind::Orbiter),
+        ] {
+            assert_eq!(ModuleKind::from_type_id(id), kind);
+            assert!(!kind.control_names().is_empty());
+        }
+    }
+
+    #[test]
     fn short_reports_do_not_panic() {
         assert_eq!(read_controls(ModuleKind::Slider3x, &[]).len(), 3);
     }

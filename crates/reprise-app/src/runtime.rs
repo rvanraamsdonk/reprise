@@ -91,6 +91,9 @@ pub struct Live {
     pub midi_caution: Option<String>,
     /// MIDI the computer sent, newest last.
     pub recent: VecDeque<Recent>,
+    /// The latest raw report of each module type not yet checked on
+    /// hardware, by module id, as hex bytes.
+    pub raw: std::collections::BTreeMap<u8, String>,
     /// The program in front, when following programs.
     pub foreground: Option<String>,
     pub last_error: Option<String>,
@@ -149,6 +152,7 @@ struct Runtime {
     /// Profiles that name programs, refreshed when the list changes.
     app_profiles: Vec<(String, Vec<String>)>,
     recent: VecDeque<Recent>,
+    raw: std::collections::BTreeMap<u8, String>,
     last_error: Option<String>,
     revision: u64,
 }
@@ -183,6 +187,7 @@ impl Runtime {
             foreground: None,
             app_profiles: Vec::new(),
             recent: VecDeque::new(),
+            raw: Default::default(),
             last_error: None,
             revision: 0,
             store,
@@ -251,6 +256,11 @@ impl Runtime {
                 }
                 DeviceMsg::Input { events, noop } => {
                     for e in &events {
+                        let checked = self.engine.layout().module(e.id).is_some_and(|m| m.kind.verified());
+                        if !checked {
+                            let hex: Vec<String> = e.v.iter().map(|b| format!("{b:02x}")).collect();
+                            self.raw.insert(e.id, hex.join(" "));
+                        }
                         let out = self.engine.handle_input(e, noop);
                         self.dispatch(out);
                     }
@@ -470,6 +480,7 @@ impl Runtime {
             },
             midi_caution: self.sink.as_ref().and_then(|s| s.caution()),
             recent: self.recent.clone(),
+            raw: self.raw.clone(),
             foreground: self.foreground.clone(),
             last_error: self.last_error.clone(),
             revision: 0,

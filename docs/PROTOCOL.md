@@ -78,9 +78,9 @@ entry per connector, `nil` where nothing is attached.
 | 1, 129 | Button | `v[0]` pressed | |
 | 2, 130 | Dial | `v[0]` pressed, `v[4]` signed ticks | |
 | 3, 131 | Slider | `v[0]` position 0 to 255 | |
-| 8 | 3x Button | `v[0]` bits 0 to 2 | |
-| 9 | 3x Dial | `v[0]` bits 0 to 2 pressed; `v[1..3]` signed ticks | |
-| 10 | 3x Slider | `v[1..3]` positions 0 to 255 | verified |
+| 8 | 3x Button (Essential Keys) | `v[0]` bits 0 to 2 | |
+| 9 | 3x Dial (Dial module) | `v[0]` bits 0 to 2 pressed; `v[1..3]` signed ticks | |
+| 10 | 3x Slider (Slider module) | `v[1..3]` positions 0 to 255 | verified |
 | 24 | Orbiter | `v[0]` ring ticks; `v[5]`, `v[6]` tilt x and y, signed | |
 | 20, 21 | Falcon mini | unknown | |
 

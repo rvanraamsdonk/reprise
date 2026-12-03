@@ -1,6 +1,7 @@
 //! A pretend controller for trying the window without hardware
-//! (`reprise-app --demo`): a Core with a 3x slider whose faders drift and
-//! whose second button (next profile) is pressed now and then.
+//! (`reprise-app --demo`): a Core with every module of the last lineup. The
+//! faders drift, the first dial turns, and the Core's second button (next
+//! profile) is pressed now and then.
 
 use std::collections::VecDeque;
 use std::time::{Duration, Instant};
@@ -13,6 +14,7 @@ pub struct Demo {
     last: Instant,
     queue: VecDeque<DeviceEvent>,
     pressed: bool,
+    turned: u32,
 }
 
 impl Default for Demo {
@@ -23,9 +25,17 @@ impl Default for Demo {
 
 impl Demo {
     pub fn new() -> Self {
-        let slider = Node { local_id: 1, type_id: 10, uuid: vec![], children: vec![] };
-        let root =
-            Node { local_id: 0, type_id: 25, uuid: vec![], children: vec![Some(slider), None, None, None] };
+        let leaf = |local_id, type_id| Node { local_id, type_id, uuid: vec![], children: vec![] };
+        let mut slider = leaf(1, 10);
+        slider.children = vec![Some(leaf(2, 9)), None, None, None];
+        let mut keys = leaf(3, 8);
+        keys.children = vec![Some(leaf(4, 24)), None, None, None];
+        let root = Node {
+            local_id: 0,
+            type_id: 25,
+            uuid: vec![],
+            children: vec![Some(slider), Some(keys), None, None],
+        };
         let version = VersionInfo {
             version: "demo".into(),
             build_info: String::new(),
@@ -38,7 +48,7 @@ impl Demo {
             DeviceEvent::Message(DeviceMsg::Version(version)),
             DeviceEvent::Message(DeviceMsg::Layout(root)),
         ]);
-        Demo { started: Instant::now(), last: Instant::now(), queue, pressed: false }
+        Demo { started: Instant::now(), last: Instant::now(), queue, pressed: false, turned: 0 }
     }
 
     fn tick(&mut self) {
@@ -50,6 +60,12 @@ impl Demo {
         let pos = |speed: f32, phase: f32| (((t * speed + phase).sin() * 0.5 + 0.5) * 255.0) as u8;
         let v = vec![0, pos(0.7, 0.0), pos(0.4, 1.0), pos(0.25, 2.0)];
         let mut events = vec![InputEvent { id: 1, v }];
+        let second = t as u32;
+        if second != self.turned {
+            self.turned = second;
+            let step = if second % 8 < 4 { 1 } else { 0xff };
+            events.push(InputEvent { id: 2, v: vec![0, step, 0, 0] });
+        }
         let press = (t % 45.0) > 44.7;
         if press != self.pressed {
             self.pressed = press;

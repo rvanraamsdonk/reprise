@@ -337,8 +337,8 @@ const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const clone=o=>JSON.parse(JSON.stringify(o));
 
 /* ---------- what the hardware is ---------- */
-const KINDS={core:{n:"Core",w:1,h:2},button:{n:"Button",w:1,h:1},dial:{n:"Dial",w:1,h:1},slider:{n:"Slider",w:1,h:1},
-  button3x:{n:"3× Button",w:2,h:1},dial3x:{n:"3× Dial",w:2,h:1},slider3x:{n:"3× Slider",w:2,h:2},orbiter:{n:"Orbiter",w:2,h:2}};
+const KINDS={core:{n:"Core",w:1,h:2},button:{n:"Palette Button",w:1,h:1},dial:{n:"Palette Dial",w:1,h:1},slider:{n:"Palette Slider",w:1,h:1},
+  button3x:{n:"Essential Keys",w:2,h:1},dial3x:{n:"Dial",w:2,h:1},slider3x:{n:"Slider",w:2,h:2},orbiter:{n:"Orbiter",w:2,h:2}};
 const CONTROLS={core:["button1","button2"],button:["button"],dial:["dial","press"],slider:["slider"],button3x:["button1","button2","button3"],
   dial3x:["dial1","dial2","dial3","press1","press2","press3"],slider3x:["slider1","slider2","slider3"],orbiter:["ring","x","y"]};
 const isButton=c=>c.startsWith("button")||c.startsWith("press");
@@ -587,6 +587,7 @@ function renderDesk(){
   rig.style.cssText=`--u:${u}px;--lab:${u>=140?11.5:10.5}px;width:${cols*u+(cols-1)*gap}px;height:${rows*u+(rows-1)*gap}px`;
   rig.replaceChildren(...mods.map(m=>drawModule(m,u,gap)));
   for(const f of lcdUpd) f();
+  const rn=$("#rawNote");if(rn)rn.textContent=rawText(rn.dataset.id);
   $("#hint").hidden=!!sel;
   renderBanner();
 }
@@ -769,11 +770,13 @@ function renderPanel(){
   }
   p.replaceChildren(head,pb);
 }
+const rawText=id=>"Last report: "+((live&&live.raw&&live.raw[id])||"none yet");
 function modulePanel(key,x,modName){
   const m=deskModules().find(m=>m.key===key),pm=x.pm;
   const pb=h("div",{class:"pb"});
   if(x.kind==="core") pb.append(...logoSection());
   pb.append(h("div",{class:"note"},!m||!m.attached?"This module is in the profile but not connected right now.":m.verified===false?"Connected. Reprise reads this module type from the protocol notes; it has not been checked on real hardware yet.":"Connected."),
+    ...(m&&m.attached&&m.verified===false?[h("div",{class:"note",id:"rawNote","data-id":m.id,style:"font-family:ui-monospace,Consolas,monospace;font-size:11px;user-select:text"},rawText(m.id))]:[]),
     h("div",{class:"lab"},"Light for the whole module"),
     swatches(pm&&pm.color,col=>{const[kind,i]=key.split(":");let q=pmod(kind,+i);if(!q){q={type:kind,index:+i,controls:{}};profile.modules.push(q)}setField(q,"color",col);commit(true)}),
     h("div",{class:"note"},"Used by controls that have no colour of their own."));
