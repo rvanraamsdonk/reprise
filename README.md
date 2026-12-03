@@ -9,10 +9,36 @@ working without it.
 Reprise is an independent project. It is not affiliated with or endorsed by
 Monogram, and it contains none of Monogram's code, firmware or artwork.
 
+## Install
+
+Download the latest release from the
+[Releases page](https://github.com/rvanraamsdonk/reprise/releases).
+
+- **Windows 10 and 11:** run `Reprise-Setup-1.0.0.exe`. It installs for your
+  account only (no administrator rights) and can start Reprise at sign-in.
+  Windows SmartScreen may warn that the publisher is unknown: choose
+  "More info", then "Run anyway".
+- **macOS 11 or later** (Apple silicon and Intel): open
+  `Reprise-1.0.0-macOS.dmg` and drag Reprise to Applications. The app is not
+  notarized by Apple, so the first time, right-click Reprise in Applications
+  and choose Open, or allow it under System Settings, Privacy & Security.
+  Reprise lives in the menu bar.
+
+Quit Monogram Creator first if it is still installed: only one program can
+use the Core at a time.
+
+### Trackpad stops working on a Mac
+
+The Core also reports itself to macOS as a USB mouse. If your Mac is set to
+"Ignore built-in trackpad when mouse or wireless trackpad is present"
+(System Settings, Accessibility, Pointer Control), the trackpad switches off
+while the Core is plugged in. Turn that setting off. Reprise shows a note in
+its Settings when it finds the setting on.
+
 ## Status
 
-The engine, the command-line tool and the app (tray icon plus configuration
-window) are in place. Parts marked untested below still need the hardware.
+Version 1.0. Parts marked untested below still need the hardware; reports
+are welcome in the issues.
 
 | Part | State |
 |---|---|
@@ -23,12 +49,13 @@ window) are in place. Parts marked untested below still need the hardware.
 | LED colours | Sent to the modules; result not yet checked by eye |
 | Modules: Core, Slider | Checked on hardware |
 | Modules: Dial, Essential Keys, Orbiter (and the older Palette button, dial, slider) | Read from the protocol notes, untested. The module's panel shows its last raw report, to check the reading against |
-| App: tray icon, configuration window, profile switching by program | Built and tried with a pretend controller; not yet on hardware |
+| App on Windows: tray icon, configuration window, profile switching by program | Works |
+| App on macOS: menu bar icon, configuration window, start at login, profile switching by program | Built; command line checked on hardware, app not yet |
 | Core display (profile logo, name, labels) | Protocol from Monobridge's notes; untested here |
 | Cubase MIDI Remote script export | Generated; not yet loaded in Cubase |
 
 Tested hardware: Core V2 (firmware 2.0.18) with one 3x slider module, on
-Windows 11.
+Windows 11 and macOS (Apple silicon).
 
 ## Two ways to send MIDI
 
@@ -46,7 +73,8 @@ cannot do, and the computer otherwise.
 
 ### The "Reprise" MIDI port
 
-- **macOS, Linux:** Reprise creates the port itself.
+- **macOS, Linux:** Reprise creates the port itself, with an output of the
+  same name so Cubase's MIDI Remote can pair them.
 - **Windows:** create a port named `Reprise` in
   [loopMIDI](https://www.tobias-erichsen.de/software/loopmidi.html). Reprise
   also tries to create one on the fly through the teVirtualMIDI driver that
@@ -58,7 +86,8 @@ port and back.
 
 ## Build
 
-Rust is the only requirement.
+Rust is the only requirement (on Linux also the ALSA and libudev development
+packages).
 
 ```
 cargo build --release
@@ -71,26 +100,29 @@ need the Core's serial port.
 
 ## App
 
-`reprise-app` runs in the tray and opens the configuration window (an Edge
-app window on Windows). It shows the attached modules as they sit on the
+`reprise-app` runs in the tray (the menu bar on macOS) and opens the
+configuration window: an Edge app window on Windows, a Chrome or Edge app
+window on macOS when one is installed, otherwise a browser tab. It shows the attached modules as they sit on the
 desk, with live fader positions and the values they send. Click a control to
 set what it sends (controller, range, curve, invert, 14-bit, several outputs),
 what a button does, its label and LED colour. Edits save and apply at once,
 with undo.
 
-- Profiles live in `%APPDATA%\Reprise\profiles`. Switch them from the window,
+- Profiles live in `%APPDATA%\Reprise\profiles` on Windows and
+  `~/Library/Application Support/Reprise/profiles` on macOS. Switch them from the window,
   the tray menu or a button: the Core's two buttons step to the previous and
   next profile unless a profile gives them another job.
 - Each profile can carry a logo, picked in the profile menu.
 - **Follow apps** (Settings): list program names on a profile, such as
-  `Cubase*` or `Dorico5.exe`, and it comes up when that program is in front.
+  `Cubase*` or `Dorico5.exe` (on macOS the app name, such as `Cubase 14`), and
+  it comes up when that program is in front.
 - **Cubase:** "Install script for Cubase" writes a MIDI Remote script to
-  `Documents\Steinberg\Cubase\MIDI Remote\Driver Scripts\Local\contenu\reprise`.
+  `Documents/Steinberg/Cubase/MIDI Remote/Driver Scripts/Local/contenu/reprise`.
 - The Core's display shows the profile's logo alone, filling the screen, with
   transparent parts of a PNG on black. A profile without a logo shows its name
   and the labels.
-- Settings also hold the MIDI port name, display rotation and start with
-  Windows.
+- Settings also hold the MIDI port name, display rotation and start at
+  sign-in (a LaunchAgent on macOS).
 - `reprise-app --demo` runs against a pretend controller, to try the window
   without hardware.
 
@@ -194,8 +226,13 @@ readout, amber for what is live), as in the Contenu VST3 instruments. The
 bundled typefaces, Inter and JetBrains Mono, are under the SIL Open Font
 License (`crates/reprise-app/ui/fonts`).
 
-## Windows installer
+## Packaging
 
-`installer/reprise.iss` (Inno Setup 6) makes `target\installer\Reprise-Setup.exe`
-after `cargo build --release`: a per-user install with optional desktop icon
-and start at sign-in.
+- **Windows:** `installer/reprise.iss` (Inno Setup 6) makes
+  `target\installer\Reprise-Setup-<version>.exe` after `cargo build --release`: a
+  per-user install with optional desktop icon and start at sign-in.
+- **macOS:** `tools/macos/make-app.sh` builds a universal `Reprise.app` (with
+  the `reprise` command line tool inside, in `Contents/MacOS`) and
+  `target/macos/Reprise-<version>-macOS.dmg`. It needs both Apple Rust
+  targets and the Xcode command line tools. The app is signed ad hoc, not
+  notarized.
