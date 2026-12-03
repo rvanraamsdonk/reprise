@@ -15,6 +15,17 @@ use crate::store::{Settings, Store};
 
 pub const DEFAULT_PORT: u16 = 17643;
 const PAGE: &str = include_str!("../ui/index.html");
+
+/// The Contenu typefaces (SIL Open Font License), served to the page.
+fn font(name: &str) -> Option<&'static [u8]> {
+    Some(match name {
+        "Inter-Regular.ttf" => include_bytes!("../ui/fonts/Inter-Regular.ttf"),
+        "Inter-SemiBold.ttf" => include_bytes!("../ui/fonts/Inter-SemiBold.ttf"),
+        "InterDisplay-SemiBold.ttf" => include_bytes!("../ui/fonts/InterDisplay-SemiBold.ttf"),
+        "JetBrainsMono-Medium.ttf" => include_bytes!("../ui/fonts/JetBrainsMono-Medium.ttf"),
+        _ => return None,
+    })
+}
 const MAX_BODY: u64 = 1 << 20;
 
 pub struct App {
@@ -121,6 +132,15 @@ fn route(app: &App, method: Method, url: &str, body: &str) -> Result<Reply> {
             body: PAGE.as_bytes().to_vec(),
             content_type: "text/html; charset=utf-8",
             extra: vec![],
+        },
+        (Method::Get, ["fonts", name]) => match font(name) {
+            Some(bytes) => Reply {
+                status: 200,
+                body: bytes.to_vec(),
+                content_type: "font/ttf",
+                extra: vec![("Cache-Control", "max-age=86400".into())],
+            },
+            None => Reply::error(404, format!("no font {name}")),
         },
         (Method::Get, ["api", "state"]) => Reply::json(serde_json::to_value(app.runtime.live())?),
         (Method::Get, ["api", "profiles"]) => Reply::json(json!({

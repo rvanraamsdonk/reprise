@@ -186,3 +186,10 @@ far as Reprise knows it.
 
 MIT. See [LICENSE](LICENSE). "Monogram" and "Palette Gear" are names of their
 respective owner and are used here only to say what hardware this works with.
+
+## Look
+
+The window follows the Contenu design system (tokens, hardware keys, LCD
+readout, amber for what is live), as in the Contenu VST3 instruments. The
+bundled typefaces, Inter and JetBrains Mono, are under the SIL Open Font
+License (`crates/reprise-app/ui/fonts`).

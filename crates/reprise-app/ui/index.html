@@ -7,16 +7,28 @@
 <style>
 :root{
   color-scheme:dark;
-  --room:#0c0e14; --chrome:#151821; --chrome-2:#1d212c; --well:#0b0d12; --line:#2b3040;
-  --text:#eceef3; --mute:#9aa0b0;
-  --sel:#ffffff;            /* selection is white: it never collides with an LED colour */
-  --warn:#ff9a3c;
-  --ok:#3fd08a; --bad:#ff7070;
-  --desk-a:#232c5c; --desk-b:#111532;
+  /* Contenu design tokens (contenu/ui/Tokens.h, dark theme). Use these, never a raw hex. */
+  --cn-background:#232427; --cn-panel:#2d2f33; --cn-sheet:#18191b; --cn-text:#ecedee; --cn-muted:#9da0a4; --cn-faint:#55585c; --cn-rule:#3a3c40;
+  --cn-accent:#f2913a; --cn-confirm:#8fd19e; --cn-highlight:#2e2620; --cn-warning:#e8b04a; --cn-error:#e86a5a;
+  --cn-key-top:#3b3e42; --cn-key-bottom:#2d2f33; --cn-key-border:#111214; --cn-key-shadow:#0c0d0e; --cn-key-text:#d5d7da; --cn-led-off:#4a4c50;
+  --cn-ink:#1c2452; --cn-ink-muted:#a9b0d0; --cn-paper:#fbfbf9;
+  --cn-lcd:#222325; --cn-lcd-text:#f59a45; --cn-lcd-bright:#ffb466; --cn-lcd-dim:#a88f74; --cn-lcd-line:#e8c9a5;
+  --cn-big-key-top:#f68a2c; --cn-big-key-bottom:#ec760f; --cn-big-key-border:#cf650a; --cn-big-key-ledge:#c45f09;
+  --cn-dot-reprise:#35c98a;
+  --room:var(--cn-background); --chrome:var(--cn-background); --chrome-2:var(--cn-panel); --well:var(--cn-sheet); --line:var(--cn-rule);
+  --text:var(--cn-text); --mute:var(--cn-muted);
+  --sel:var(--cn-accent);   /* accent = live: the control being edited */
+  --warn:var(--cn-warning);
+  --ok:var(--cn-confirm); --bad:var(--cn-error);
   --alu-hi:#f5f6f7; --alu-lo:#aeb2b8; --etch:#3f444d;
-  --ui:Inter,"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;
-  --mono:"JetBrains Mono","Cascadia Mono",ui-monospace,Consolas,monospace;
+  --ui:Inter,system-ui,sans-serif;
+  --disp:"Inter Display",Inter,system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,monospace;
 }
+@font-face{font-family:Inter;font-weight:400;src:url(fonts/Inter-Regular.ttf)}
+@font-face{font-family:Inter;font-weight:600 700;src:url(fonts/Inter-SemiBold.ttf)}
+@font-face{font-family:"Inter Display";font-weight:600;src:url(fonts/InterDisplay-SemiBold.ttf)}
+@font-face{font-family:"JetBrains Mono";font-weight:500;src:url(fonts/JetBrainsMono-Medium.ttf)}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0;background:var(--room);color:var(--text)}
 body{font-family:var(--ui);font-size:14px;line-height:1.5;display:flex;flex-direction:column;overflow:hidden;user-select:none}
@@ -281,18 +293,91 @@ dialog{width:340px;padding:16px;border-radius:12px} dialog h2{font-size:14.5px} 
 .logorow>div:last-child{display:flex;flex-direction:column;gap:7px;align-items:flex-start}
 .logonow{width:72px;height:72px;flex:none;border-radius:8px;background:#000;box-shadow:inset 0 0 0 1px #2b2d33;display:grid;place-items:center;overflow:hidden;text-align:center}
 .logonow img{width:100%;height:100%;object-fit:contain} .logonow span{font-family:var(--mono);font-size:9.5px;color:#aab2d4;padding:4px}
+
+/* ================= Contenu design system: hardware keys, LCD readout, amber = live ================= */
+.bar{background:var(--cn-background);border-bottom:1px solid var(--cn-key-border);gap:6px;padding:0 12px 0 16px}
+.badge{display:flex;align-items:center;gap:10px;font-family:var(--disp);font-weight:600;font-size:12.5px;letter-spacing:.32em;text-transform:uppercase;margin-right:10px}
+.badge i{width:8px;height:8px;border-radius:50%;background:var(--cn-dot-reprise)}
+.sep{display:none}
+.prof{background:var(--cn-lcd);border:none;border-radius:8px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.35);font-family:var(--mono);font-weight:500;font-size:12.5px;color:var(--cn-lcd-bright);max-width:none;width:300px;height:28px}
+.prof .st{margin-left:auto;font-size:10.5px;color:var(--cn-lcd-dim);white-space:nowrap}
+.prof .st.err{color:var(--cn-error)}
+.prof.open{box-shadow:inset 0 0 0 1px var(--cn-accent)}
+.chev{border-color:var(--cn-lcd-dim)}
+.iconbtn,.act,.pre button,.opt,.lightbtn,.icons button{background:linear-gradient(var(--cn-key-top),var(--cn-key-bottom));border:1px solid var(--cn-key-border);border-radius:7px;box-shadow:0 2px 0 var(--cn-key-shadow);color:var(--cn-key-text)}
+.iconbtn:hover,.pre button:hover,.opt:hover,.icons button:hover{background:linear-gradient(var(--cn-key-top),var(--cn-key-top));border-color:var(--cn-key-border);color:var(--cn-text)}
+.iconbtn:active,.act:active,.pre button:active,.opt:active{transform:translateY(1px);box-shadow:0 1px 0 var(--cn-key-shadow)}
+.iconbtn:disabled{opacity:.4;background:linear-gradient(var(--cn-key-top),var(--cn-key-bottom))}
+.iconbtn.lit{color:var(--cn-accent)}
+.crumb button{background:none;border:none;box-shadow:none}
+.act,.act.quiet{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:7px 12px}
+.act:not(.quiet):not(.danger){background:linear-gradient(var(--cn-big-key-top),var(--cn-big-key-bottom));border-color:var(--cn-big-key-border);box-shadow:0 2px 0 var(--cn-big-key-ledge);color:#fff}
+.act.danger{background:var(--cn-error);color:#fff}
+.pre button.on,.opt.on,.icons button.on{background:var(--cn-key-bottom);border-color:var(--cn-key-border);box-shadow:inset 0 1px 2px rgba(0,0,0,.5);transform:translateY(1px);color:var(--cn-text)}
+.pre button.on{color:var(--cn-accent)}
+.opt{position:relative;padding-right:22px}
+.opt b{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.opt::after{content:"";position:absolute;right:8px;top:10px;width:6px;height:6px;border-radius:50%;background:var(--cn-led-off)}
+.opt.on::after{background:var(--cn-accent);box-shadow:0 0 6px var(--cn-accent)}
+.status{font-size:11px;margin-right:6px}
+.maker{display:flex;align-items:center;gap:5px;font-family:var(--disp);font-weight:600;font-size:12.5px;letter-spacing:.02em;color:var(--cn-muted);margin-left:8px}
+.maker svg{width:16px;height:16px}
+.desk{background:var(--cn-sheet)}
+.desk::after{display:none}
+.foot{background:none}
+.pulse{color:var(--cn-lcd-line)} .pulse i{background:var(--cn-accent);box-shadow:0 0 8px var(--cn-accent)} .pulse.idle i{background:var(--cn-led-off)}
+.link,.addlink{text-decoration-color:var(--cn-faint)}
+.banner{background:var(--cn-panel);border:1px solid var(--cn-key-border);border-radius:8px}
+.mod.msel{outline-color:var(--cn-accent)}
+.hit.sel{background:rgba(242,145,58,.16);box-shadow:0 0 0 3px var(--cn-accent),0 0 0 4px rgba(0,0,0,.28),0 0 22px rgba(242,145,58,.55)}
+.panel,.drawer{background:var(--cn-panel);border-left:1px solid var(--cn-key-border)}
+.ph{border-bottom:1px solid var(--cn-rule)}
+.namefld{background:var(--cn-lcd);border:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.35);border-radius:8px}
+.namefld:focus-within{box-shadow:inset 0 0 0 1px var(--cn-accent)}
+.namefld input{color:var(--cn-lcd-bright);font-family:var(--mono);font-weight:500;font-size:14px}
+.namefld>span{color:var(--cn-lcd-dim)}
+.lab,.menu .h{font-size:10.5px;font-weight:600;letter-spacing:.16em;color:var(--cn-accent);padding-bottom:4px;border-bottom:1px solid rgba(242,145,58,.35);margin:4px 0 0}
+.pb>.lab:first-child,.db>.lab:first-child{margin-top:0}
+.labrow{margin:4px 0 0;padding-bottom:4px;border-bottom:1px solid rgba(242,145,58,.35)} .labrow .lab{border:none;padding:0;margin:0}
+.menu .h{margin:2px 10px 4px;padding:4px 0}
+input,select{background:var(--cn-sheet);border:1px solid var(--cn-key-border)}
+input[type=number],.sendrow .num{color:var(--cn-lcd-bright);background:var(--cn-lcd)}
+input[type=range],input[type=checkbox]{accent-color:var(--cn-accent)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline-color:var(--cn-accent)}
+.curve{background:var(--cn-lcd);border:1px solid var(--cn-key-border);border-radius:8px}
+.also{background:var(--cn-background);border-color:var(--cn-key-border);border-radius:7px}
+.row>span:first-child,.ft label,.ft>span{font-size:9.5px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--cn-text)}
+.diff,.seg{border:1px solid var(--cn-key-border);border-radius:7px;background:linear-gradient(var(--cn-key-top),var(--cn-key-bottom));box-shadow:0 2px 0 var(--cn-key-shadow)}
+.diff button,.seg button{color:var(--cn-key-text);font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.diff button+button,.seg button+button{border-left:1px solid var(--cn-key-border)}
+.diff button.on,.seg button.on{background:var(--cn-key-bottom);box-shadow:inset 0 1px 3px rgba(0,0,0,.6);color:var(--cn-accent);font-weight:700}
+.toggle{background:var(--cn-led-off)} .toggle::after{background:var(--cn-key-text)} .toggle.on{background:var(--cn-accent)}
+.sw button.on{box-shadow:0 0 0 2px var(--cn-panel),0 0 0 4px var(--cn-text)}
+.sw button.off,.lightbtn em.none{background:repeating-linear-gradient(45deg,var(--cn-key-top) 0 4px,var(--cn-sheet) 4px 8px)}
+.lightpop,.menu,dialog{background:var(--cn-panel);border:1px solid var(--cn-key-border);border-radius:8px}
+.menu{left:104px}
+.mi:hover{background:var(--cn-key-top)} .mi.cur{background:var(--cn-highlight)} .mi .ck{color:var(--cn-accent)}
+.grp{border-bottom-color:var(--cn-rule)}
+.drawer .dh,dialog h2{font-family:var(--disp);font-size:12px;font-weight:600;letter-spacing:.24em;text-transform:uppercase}
+.drawer .dh{border-bottom:none;padding-bottom:2px}
+.scrim{background:rgba(0,0,0,.4)} dialog::backdrop{background:rgba(0,0,0,.5)}
+.log{color:var(--cn-lcd-line)}
+.logonow{border-radius:8px} .logonow span{color:var(--cn-lcd-dim)}
+.toast{background:var(--cn-panel);color:var(--cn-text);border-radius:8px} .toast.info{background:var(--cn-panel);border-color:var(--cn-confirm);color:var(--cn-text)}
+.about{background:var(--cn-ink);border-radius:8px;padding:14px;display:flex;flex-direction:column;gap:8px;color:var(--cn-ink-muted);font-size:11.5px;margin-top:6px}
+.about .badge{color:var(--cn-paper);margin:0} .about .maker{color:var(--cn-paper);margin:0}
 </style>
 </head>
 <body>
 <div class="bar">
-  <div class="logo"><i></i>Reprise</div><div class="sep"></div>
-  <button class="prof" id="profBtn" title="Profiles"><img id="profLogo" alt="" hidden><span id="profName">…</span><span class="chev"></span></button>
-  <div class="saved ok" id="saved">Saved</div>
+  <div class="badge"><i></i>Reprise</div>
+  <button class="prof" id="profBtn" title="Profiles"><img id="profLogo" alt="" hidden><span id="profName">…</span><span class="chev"></span><span class="st" id="saved">Saved</span></button>
   <button class="iconbtn" id="undoBtn" title="Undo (Ctrl+Z)" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5L4 10l5 5"/><path d="M4 10h11a5 5 0 0 1 0 10h-3"/></svg></button>
   <button class="iconbtn" id="redoBtn" title="Redo (Ctrl+Y)" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l5 5-5 5"/><path d="M20 10H9a5 5 0 0 0 0 10h3"/></svg></button>
   <div class="grow"></div>
   <div class="status wait" id="status"><span class="d"></span><span>Starting</span></div>
   <button class="iconbtn" id="gearBtn" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg></button>
+  <div class="maker" title="Contenu"><svg viewBox="0 0 20 20" fill="none"><path d="M15.2 14.37A6.8 6.8 0 1 1 15.2 5.63" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><circle cx="10" cy="10" r="2.6" fill="currentColor"/></svg>contenu</div>
 </div>
 <div class="body">
   <div class="desk" id="desk">
@@ -312,6 +397,7 @@ dialog{width:340px;padding:16px;border-radius:12px} dialog h2{font-size:14.5px} 
 <script>
 "use strict";
 const NS="http://www.w3.org/2000/svg";
+const RING=`<svg viewBox="0 0 20 20" fill="none"><path d="M15.2 14.37A6.8 6.8 0 1 1 15.2 5.63" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><circle cx="10" cy="10" r="2.6" fill="currentColor"/></svg>`;
 const $=s=>document.querySelector(s);
 function h(tag,attrs,...kids){
   const e=document.createElement(tag);
@@ -400,7 +486,7 @@ function liveOf(key,c){
 }
 
 /* ---------- saving, undo ---------- */
-function setSaved(state,msg){const s=$("#saved");s.className="saved"+(state==="ok"?" ok":state==="err"?" err":"");s.textContent=state==="ok"?"Saved":state==="err"?"Not saved":"Saving…";s.title=msg||""}
+function setSaved(state,msg){const s=$("#saved");s.className="st"+(state==="err"?" err":"");s.textContent=state==="ok"?"Saved":state==="err"?"Not saved":"Saving…";s.title=msg||""}
 function updUndo(){$("#undoBtn").disabled=hpos<=0&&!histTimer;$("#redoBtn").disabled=hpos>=hist.length-1}
 function snap(){
   clearTimeout(histTimer);histTimer=null;
@@ -822,7 +908,7 @@ function outputsEditor(key,c,outs,t){
     out.push(h("div",{class:"labrow"},h("div",{class:"lab"},"Response"),pre),g,
       h("div",{class:"ft"},"From",from,"to",to,h("span",{class:"grow"}),h("span",{},"or drag the dots")));
     if(o.type==="cc"){
-      const fine=h("button",{class:"toggle",title:"Finer steps",onclick:()=>{if(o.cc>=32)return;o.bits=o.bits===14?7:14;updFine();commit()}}),why=h("span",{style:"color:var(--mute);font-size:12.5px"});
+      const fine=h("button",{class:"toggle",title:"Finer steps",onclick:()=>{if(o.cc>=32)return;o.bits=o.bits===14?7:14;updFine();commit()}}),why=h("span",{style:"display:block;color:var(--cn-muted);font-family:var(--mono);font-size:10.5px;font-weight:500;letter-spacing:0;text-transform:none"});
       updFine=()=>{fine.classList.toggle("on",o.bits===14);fine.setAttribute("aria-pressed",String(o.bits===14));fine.style.opacity=o.cc>=32?.4:1;
         why.textContent=o.cc>=32?"Only for controllers 0 to 31":o.bits===14?"256 steps instead of 128":"128 steps"};
       updFine();out.push(h("div",{class:"row"},h("span",{},"Finer steps (14-bit) ",why),fine));
@@ -1033,7 +1119,8 @@ function openSettings(){
     h("div",{class:"row"},h("span",{},"Start with Windows, in the tray"),tog(settings.start_with_windows,()=>putSettings({start_with_windows:!settings.start_with_windows}),"Start with Windows")),
     h("div",{class:"lab"},"Files"),
     h("div",{class:"note",style:"user-select:text;word-break:break-all"},home),
-    live&&live.last_error?[h("div",{class:"lab"},"Last problem"),h("div",{class:"note warn",style:"user-select:text"},live.last_error)]:null);
+    live&&live.last_error?[h("div",{class:"lab"},"Last problem"),h("div",{class:"note warn",style:"user-select:text"},live.last_error)]:null,
+    h("div",{class:"about"},h("div",{class:"badge"},h("i"),"Reprise"),h("div",{},"For Monogram Creative Console and Palette modules. Not affiliated with Monogram."),h("div",{class:"maker",html:RING+"contenu"})));
 }
 function fillLog(){
   const box=$("#logBox"); if(!box) return;
