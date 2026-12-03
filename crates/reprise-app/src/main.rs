@@ -10,7 +10,7 @@ use reprise_app::runtime::{self, Handle};
 use reprise_app::server::{self, App};
 use reprise_app::store::Store;
 
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "macos"))]
 mod tray;
 
 struct Args {
@@ -36,6 +36,8 @@ fn parse_args() -> Result<Args> {
             }
             // Started through the reprise: link the window uses when Reprise is not running.
             link if link.starts_with("reprise:") => args.hidden = true,
+            // Older macOS passes a process serial number to apps opened from Finder.
+            psn if psn.starts_with("-psn_") => {}
             other => anyhow::bail!("unknown argument {other}"),
         }
     }
@@ -46,8 +48,8 @@ fn url(port: u16) -> String {
     format!("http://127.0.0.1:{port}/")
 }
 
-/// Opens the configuration window: an Edge app window on Windows, the
-/// default browser elsewhere.
+/// Opens the configuration window: an Edge app window on Windows, a Chrome
+/// or Edge app window on macOS, the default browser otherwise.
 pub fn open_window(port: u16) {
     let url = url(port);
     #[cfg(windows)]
@@ -64,7 +66,19 @@ pub fn open_window(port: u16) {
     }
     #[cfg(target_os = "macos")]
     {
-        let _ = std::process::Command::new("open").arg(&url).status();
+        // An app window in Chrome or Edge when one is installed, else a tab
+        // in the default browser.
+        use std::process::Command;
+        let app = format!("--app={url}");
+        let opened = ["Google Chrome", "Microsoft Edge"].iter().any(|browser| {
+            Command::new("open")
+                .args(["-na", browser, "--args", &app, "--window-size=720,470"])
+                .status()
+                .is_ok_and(|s| s.success())
+        });
+        if !opened {
+            let _ = Command::new("open").arg(&url).status();
+        }
     }
     #[cfg(all(unix, not(target_os = "macos")))]
     {
@@ -75,7 +89,7 @@ pub fn open_window(port: u16) {
 fn report(error: &anyhow::Error) {
     let text = format!("{error:#}");
     eprintln!("Reprise: {text}");
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "macos"))]
     tray::message_box(&text);
 }
 
@@ -114,11 +128,11 @@ fn run() -> Result<()> {
         open_window(args.port);
     }
 
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "macos"))]
     {
         tray::run(args.port, store, runtime)
     }
-    #[cfg(not(windows))]
+    #[cfg(not(any(windows, target_os = "macos")))]
     {
         let _ = (store, runtime);
         loop {

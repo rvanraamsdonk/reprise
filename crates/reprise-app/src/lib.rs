@@ -4,6 +4,7 @@
 pub mod autostart;
 pub mod demo;
 pub mod focus;
+pub mod notes;
 pub mod paths;
 pub mod runtime;
 pub mod server;

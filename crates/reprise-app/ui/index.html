@@ -540,7 +540,8 @@ const ccName=n=>CC[n]||(n>=16&&n<=31||n>=102&&n<=119?"Free to use":"");
 const SWATCH=["#ff6a00","#ffcc00","#00d27a","#00a2ff","#8a6bff","#ff4f9a","#ffffff"];
 
 /* ---------- state ---------- */
-let profiles=[],settings={},home="",file=null,profile=null,live=null;
+let profiles=[],settings={},home="",platform="",notes=[],file=null,profile=null,live=null;
+const mac=()=>platform==="macos",trayName=()=>mac()?"the menu bar":"the tray";
 let sel=null;            // {key:"slider3x:0", c:"slider1"}; c null means the module itself
 let outIdx=0, lightOpen=false;
 let hist=[],hpos=-1,histTimer=null,saveTimer=null,saving=false,dirty=false;
@@ -623,7 +624,7 @@ function travel(d){
 }
 
 /* ---------- profiles ---------- */
-async function loadProfiles(){const r=await api("GET","/api/profiles");profiles=r.profiles;settings=r.settings;home=r.home}
+async function loadProfiles(){const r=await api("GET","/api/profiles");profiles=r.profiles;settings=r.settings;home=r.home;platform=r.platform||"";notes=r.notes||[]}
 async function openProfile(f){
   await save();
   file=f;profile=await api("GET","/api/profiles/"+encodeURIComponent(f));
@@ -779,7 +780,7 @@ function renderBanner(){
   b.hidden=true;
   $("#powBtn").classList.toggle("lit",!!live&&live.connection!=="off");
   if(!live){cls="bad";txt="Not running";b.hidden=false;
-    b.replaceChildren(h("div",{},"Reprise is not running.",h("small",{},"It was quit from the tray, or has not started yet.")),h("button",{class:"act",onclick:()=>{location.href="reprise://start"}},"Start Reprise"));
+    b.replaceChildren(h("div",{},"Reprise is not running.",h("small",{},`It was quit from ${trayName()}, or has not started yet.`)),h("button",{class:"act",onclick:()=>{location.href="reprise://start"}},"Start Reprise"));
   }else if(live.connection==="off"){cls="wait";txt="Off";b.hidden=false;
     b.replaceChildren(h("div",{},"Reprise is off.",h("small",{},"The controller is free for other programs.")),h("button",{class:"act",onclick:()=>power(true)},"Switch on"));
   }else if(live.connection!=="connected"){
@@ -1224,9 +1225,10 @@ function openSettings(){
     h("div",{class:"note"},con?`Connected on ${live.port||"USB"}${live.firmware?", firmware "+live.firmware:""}, ${live.modules.length} module${live.modules.length===1?"":"s"}.`:"Not connected."),
     h("div",{class:"note"},live?(live.route==="computer"?`This profile is sent by the computer${live.midi_port?", on "+live.midi_port:""}.`:"This profile is sent by the Core itself, on “Monogram MIDI”.")+(live.midi_caution?" "+live.midi_caution:""):""),
     live&&live.midi_error?h("div",{class:"note warn"},live.midi_error):null,
+    ...notes.map(n=>h("div",{class:"note warn"},n)),
     h("div",{class:"lab"},"MIDI port of the computer"),
     h("input",{type:"text",value:settings.midi_port||"",placeholder:"Reprise",list:"ports",style:"user-select:text",onchange:e=>putSettings({midi_port:e.target.value.trim()||null})}),ports,
-    h("div",{class:"note"},"For profiles the computer sends. On Windows, make this port in loopMIDI."),
+    h("div",{class:"note"},mac()?"For profiles the computer sends. Reprise makes this port itself.":"For profiles the computer sends. On Windows, make this port in loopMIDI."),
     h("div",{class:"lab"},"Core display"),
     h("div",{class:"row"},h("span",{},"Show the profile and labels"),tog(on,()=>putSettings({display:on?"off":"labels"}),"Core display")),
     h("div",{class:"row"},h("span",{},"Turned"),h("div",{class:"seg"},...[0,90,180,270].map(n=>h("button",{class:n===rot?"on":"",onclick:()=>putSettings({display_rotate:n})},n+"°")))),
@@ -1234,7 +1236,7 @@ function openSettings(){
     h("div",{class:"lab"},"Behaviour"),
     h("div",{class:"row"},h("span",{},"Switch profiles by the program in front"),tog(settings.follow_apps,()=>putSettings({follow_apps:!settings.follow_apps}),"Follow programs")),
     settings.follow_apps&&live&&live.foreground?h("div",{class:"note"},"In front now: "+live.foreground):null,
-    h("div",{class:"row"},h("span",{},"Start with Windows, in the tray"),tog(settings.start_with_windows,()=>putSettings({start_with_windows:!settings.start_with_windows}),"Start with Windows")),
+    h("div",{class:"row"},h("span",{},mac()?"Start at login, in the menu bar":"Start with Windows, in the tray"),tog(settings.start_with_windows,()=>putSettings({start_with_windows:!settings.start_with_windows}),mac()?"Start at login":"Start with Windows")),
     h("div",{class:"lab"},"Files"),
     h("div",{class:"note",style:"user-select:text;word-break:break-all"},home),
     live&&live.last_error?[h("div",{class:"lab"},"Last problem"),h("div",{class:"note warn",style:"user-select:text"},live.last_error)]:null);

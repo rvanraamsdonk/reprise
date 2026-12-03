@@ -155,6 +155,8 @@ fn route(app: &App, method: Method, url: &str, body: &str) -> Result<Reply> {
             "profiles": store.list(),
             "settings": store.settings(),
             "home": store.dir().display().to_string(),
+            "platform": std::env::consts::OS,
+            "notes": crate::notes::all(),
         })),
         (Method::Post, ["api", "profiles"]) => {
             let profile = parse_profile(body)?;

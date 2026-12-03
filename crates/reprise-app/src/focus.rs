@@ -36,7 +36,16 @@ pub fn foreground_program() -> Option<String> {
     }
 }
 
-#[cfg(not(windows))]
+/// Name of the program in front on macOS, such as "Cubase 14".
+#[cfg(target_os = "macos")]
+pub fn foreground_program() -> Option<String> {
+    use objc2_app_kit::NSWorkspace;
+    let app = NSWorkspace::sharedWorkspace().frontmostApplication()?;
+    let from_file = app.executableURL().and_then(|url| url.lastPathComponent()).map(|name| name.to_string());
+    from_file.or_else(|| app.localizedName().map(|name| name.to_string()))
+}
+
+#[cfg(not(any(windows, target_os = "macos")))]
 pub fn foreground_program() -> Option<String> {
     None
 }
@@ -44,7 +53,9 @@ pub fn foreground_program() -> Option<String> {
 /// Programs that host Reprise's own window: bringing them up never switches.
 pub fn is_own_window(program: &str) -> bool {
     let p = program.to_lowercase();
-    p.starts_with("reprise") || p == "msedge.exe" || p == "explorer.exe"
+    p.starts_with("reprise")
+        || ["msedge.exe", "explorer.exe", "google chrome", "microsoft edge", "safari", "finder"]
+            .contains(&p.as_str())
 }
 
 fn stem(name: &str) -> String {

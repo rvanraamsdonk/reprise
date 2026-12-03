@@ -40,15 +40,31 @@ pub enum DeviceEvent {
     },
 }
 
+/// How long to wait for the Core to answer the first questions before
+/// asking again. Right after the port opens, macOS was seen to lose them.
+const HANDSHAKE_RETRY: Duration = Duration::from_millis(700);
+/// Pause between opening the port and the first message.
+const OPEN_SETTLE: Duration = Duration::from_millis(50);
+
 /// Finds the serial port of a plugged-in Core.
 pub fn find_port() -> Result<Option<String>> {
     let ports = serialport::available_ports().context("cannot list serial ports")?;
-    Ok(ports.into_iter().find_map(|p| match p.port_type {
-        SerialPortType::UsbPort(usb) if usb.vid == protocol::USB_VID && usb.pid == protocol::USB_PID => {
-            Some(p.port_name)
-        }
-        _ => None,
-    }))
+    let names: Vec<String> = ports
+        .into_iter()
+        .filter_map(|p| match p.port_type {
+            SerialPortType::UsbPort(usb) if usb.vid == protocol::USB_VID && usb.pid == protocol::USB_PID => {
+                Some(p.port_name)
+            }
+            _ => None,
+        })
+        .collect();
+    Ok(pick_port(names))
+}
+
+/// On macOS each serial device has a "tty." and a "cu." node; opening the
+/// "tty." one can wait for a carrier signal the Core never raises.
+fn pick_port(names: Vec<String>) -> Option<String> {
+    names.iter().find(|n| n.contains("/cu.")).cloned().or_else(|| names.into_iter().next())
 }
 
 pub struct Device {
@@ -183,9 +199,16 @@ fn session(port_name: &str, events: &Sender<DeviceEvent>, queues: &Queues, stop:
     if events.send(DeviceEvent::Connected { port: port_name.to_owned() }).is_err() {
         return Ok(());
     }
-    port.write_all(&HostMsg::GetVersion.encode())?;
-    thread::sleep(WRITE_GAP);
-    port.write_all(&HostMsg::GetLayout.encode())?;
+    thread::sleep(OPEN_SETTLE);
+    let ask = |port: &mut Box<dyn serialport::SerialPort>| -> Result<()> {
+        port.write_all(&HostMsg::GetVersion.encode())?;
+        thread::sleep(WRITE_GAP);
+        port.write_all(&HostMsg::GetLayout.encode())?;
+        Ok(())
+    };
+    ask(&mut port)?;
+    let mut asked = Instant::now();
+    let mut answered = false;
 
     let mut deframer = Deframer::new();
     let mut buffer = [0u8; 4096];
@@ -202,9 +225,10 @@ fn session(port_name: &str, events: &Sender<DeviceEvent>, queues: &Queues, stop:
             port.read_exact(&mut buffer[..n]).context("serial read failed")?;
             for payload in deframer.push(&buffer[..n]) {
                 let outcome = match protocol::decode(&payload) {
-                    Ok(messages) => {
-                        messages.into_iter().try_for_each(|m| events.send(DeviceEvent::Message(m)))
-                    }
+                    Ok(messages) => messages.into_iter().try_for_each(|m| {
+                        answered |= matches!(m, DeviceMsg::Layout(_));
+                        events.send(DeviceEvent::Message(m))
+                    }),
                     Err(error) => events.send(DeviceEvent::BadFrame(format!("{error:#}"))),
                 };
                 if outcome.is_err() {
@@ -215,6 +239,11 @@ fn session(port_name: &str, events: &Sender<DeviceEvent>, queues: &Queues, stop:
 
         // One message at a time with a pause after each: the Core drops
         // commands that arrive back to back.
+        if !answered && asked.elapsed() >= HANDSHAKE_RETRY {
+            ask(&mut port).context("serial write failed")?;
+            asked = Instant::now();
+            last_write = Instant::now();
+        }
         if last_write.elapsed() >= gap {
             if last_keepalive.elapsed() >= KEEPALIVE {
                 port.write_all(&HostMsg::GetCheck.encode()).context("serial write failed")?;
@@ -233,4 +262,17 @@ fn session(port_name: &str, events: &Sender<DeviceEvent>, queues: &Queues, stop:
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::pick_port;
+
+    #[test]
+    fn callout_node_is_preferred() {
+        let names = vec!["/dev/tty.usbmodem1".to_owned(), "/dev/cu.usbmodem1".to_owned()];
+        assert_eq!(pick_port(names).as_deref(), Some("/dev/cu.usbmodem1"));
+        assert_eq!(pick_port(vec!["COM4".to_owned()]).as_deref(), Some("COM4"));
+        assert_eq!(pick_port(vec![]), None);
+    }
 }

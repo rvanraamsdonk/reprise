@@ -1,4 +1,4 @@
-//! The Windows tray icon and its menu.
+//! The tray icon (Windows) or menu bar icon (macOS) and its menu.
 
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -8,20 +8,79 @@ use reprise_app::runtime::{Command, Handle};
 use reprise_app::store::Store;
 use tray_icon::menu::{CheckMenuItem, Menu, MenuEvent, MenuItem, PredefinedMenuItem, Submenu};
 use tray_icon::{Icon, MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent};
-use windows_sys::Win32::UI::WindowsAndMessaging::{
-    DispatchMessageW, MessageBoxW, PeekMessageW, TranslateMessage, MB_ICONERROR, MB_OK, MSG, PM_REMOVE,
-};
 
-fn wide(text: &str) -> Vec<u16> {
-    text.encode_utf16().chain(std::iter::once(0)).collect()
-}
+#[cfg(windows)]
+mod platform {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        DispatchMessageW, MessageBoxW, PeekMessageW, TranslateMessage, MB_ICONERROR, MB_OK, MSG, PM_REMOVE,
+    };
 
-pub fn message_box(text: &str) {
-    let (text, title) = (wide(text), wide("Reprise"));
-    unsafe {
-        MessageBoxW(std::ptr::null_mut(), text.as_ptr(), title.as_ptr(), MB_OK | MB_ICONERROR);
+    fn wide(text: &str) -> Vec<u16> {
+        text.encode_utf16().chain(std::iter::once(0)).collect()
+    }
+
+    pub fn message_box(text: &str) {
+        let (text, title) = (wide(text), wide("Reprise"));
+        unsafe {
+            MessageBoxW(std::ptr::null_mut(), text.as_ptr(), title.as_ptr(), MB_OK | MB_ICONERROR);
+        }
+    }
+
+    pub fn start() {}
+
+    /// Handles the window messages the tray icon needs.
+    pub fn pump() {
+        unsafe {
+            let mut msg: MSG = std::mem::zeroed();
+            while PeekMessageW(&mut msg, std::ptr::null_mut(), 0, 0, PM_REMOVE) != 0 {
+                TranslateMessage(&msg);
+                DispatchMessageW(&msg);
+            }
+        }
     }
 }
+
+#[cfg(target_os = "macos")]
+mod platform {
+    use objc2::MainThreadMarker;
+    use objc2_app_kit::{NSApplication, NSApplicationActivationPolicy, NSEventMask};
+    use objc2_foundation::{NSDate, NSDefaultRunLoopMode};
+
+    pub fn message_box(text: &str) {
+        let script = format!(
+            "display alert \"Reprise\" message \"{}\" as critical",
+            text.replace('\\', "\\\\").replace('"', "\\\"")
+        );
+        let _ = std::process::Command::new("osascript").args(["-e", &script]).status();
+    }
+
+    fn app() -> Option<objc2::rc::Retained<NSApplication>> {
+        MainThreadMarker::new().map(NSApplication::sharedApplication)
+    }
+
+    /// Runs as a menu bar app: no Dock icon, no main menu.
+    pub fn start() {
+        if let Some(app) = app() {
+            app.setActivationPolicy(NSApplicationActivationPolicy::Accessory);
+            app.finishLaunching();
+        }
+    }
+
+    /// Handles the events the menu bar icon needs.
+    pub fn pump() {
+        let Some(app) = app() else { return };
+        let past = NSDate::distantPast();
+        // SAFETY: NSDefaultRunLoopMode is a constant string AppKit exports.
+        let mode = unsafe { NSDefaultRunLoopMode };
+        while let Some(event) =
+            app.nextEventMatchingMask_untilDate_inMode_dequeue(NSEventMask::Any, Some(&past), mode, true)
+        {
+            app.sendEvent(&event);
+        }
+    }
+}
+
+pub use platform::message_box;
 
 /// The Contenu ring mark with Reprise's dot.
 fn icon() -> Icon {
@@ -79,6 +138,7 @@ fn tooltip(runtime: &Handle) -> String {
 }
 
 pub fn run(port: u16, store: Arc<Store>, runtime: Handle) -> Result<()> {
+    platform::start();
     let (menu, mut menus) = build(&store, &runtime)?;
     let tray: TrayIcon = TrayIconBuilder::new()
         .with_menu(Box::new(menu))
@@ -89,13 +149,7 @@ pub fn run(port: u16, store: Arc<Store>, runtime: Handle) -> Result<()> {
     let mut checked = Instant::now();
 
     loop {
-        unsafe {
-            let mut msg: MSG = std::mem::zeroed();
-            while PeekMessageW(&mut msg, std::ptr::null_mut(), 0, 0, PM_REMOVE) != 0 {
-                TranslateMessage(&msg);
-                DispatchMessageW(&msg);
-            }
-        }
+        platform::pump();
         while let Ok(event) = TrayIconEvent::receiver().try_recv() {
             if let TrayIconEvent::Click {
                 button: MouseButton::Left,

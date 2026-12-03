@@ -3,11 +3,10 @@ members = ["crates/reprise-core", "crates/reprise-cli", "crates/reprise-app"]
 resolver = "2"
 
 [workspace.package]
-version = "0.1.0"
+version = "1.0.0"
 edition = "2021"
 license = "MIT"
 authors = ["Contenu"]
-description = "Open-source driver and editor for the Monogram Creative Console"
 
 [workspace.dependencies]
 anyhow = "1"
