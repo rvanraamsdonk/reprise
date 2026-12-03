@@ -84,7 +84,8 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--text)}
     linear-gradient(180deg,#eceef0,#d4d7db 60%,#dfe1e4);
   box-shadow:inset 0 2px 3px rgba(0,0,0,.28),inset 0 -1px 0 rgba(255,255,255,.8),0 0 0 1px rgba(0,0,0,.06)}
 .plate>*{pointer-events:none}
-.plate>.hit{pointer-events:auto}
+.plate>.hit,.plate>.lcd{pointer-events:auto}
+.plate>.lcd{cursor:pointer}
 .etch{position:absolute;font-size:var(--lab);font-weight:600;color:var(--etch);text-shadow:0 1px 0 rgba(255,255,255,.75);text-align:center;white-space:nowrap;transform:translateX(-50%);line-height:1.25;overflow:hidden;text-overflow:ellipsis}
 .etch.caps{letter-spacing:.08em;text-transform:uppercase}
 .rig.tight .etch:not(.cur) small{display:none}
@@ -236,6 +237,50 @@ dialog .btns{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
 .mi img{width:20px;height:20px;border-radius:4px;flex:none}
 .toast{position:fixed;left:50%;bottom:56px;transform:translateX(-50%);z-index:20;background:#2a1414;border:1px solid var(--bad);color:#ffd9d9;padding:10px 16px;border-radius:10px;font-size:13.5px;display:none;max-width:80%;box-shadow:0 12px 30px rgba(0,0,0,.5)}
 .toast.info{background:#12241b;border-color:var(--ok);color:#d9ffe9}
+
+/* ================= compact sizes: a small window, not a full screen ================= */
+body{font-size:12.5px;line-height:1.45}
+input,select{height:28px;padding:0 8px;border-radius:6px}
+.bar{height:40px;gap:8px;padding:0 10px}
+.logo{font-size:13px;gap:7px} .logo i{width:18px;height:18px;border-radius:5px}
+.logo i::after{left:7px;top:3px;width:4px;height:12px} .logo i::before{left:5px;top:9px;width:8px;height:4px}
+.sep{height:20px}
+.prof{height:28px;padding:0 9px 0 10px;border-radius:7px;font-size:13px;gap:8px;max-width:220px}
+.prof img{width:18px;height:18px}
+.chev{width:6px;height:6px;border-width:1.6px;transform:rotate(45deg) translateY(-2px)}
+.saved,.status{font-size:12px} .iconbtn{width:28px;height:28px;border-radius:6px} .iconbtn svg{width:15px;height:15px}
+.hint{bottom:32px;font-size:12px} .foot{height:28px;padding:0 10px;font-size:11.5px} .pulse{font-size:11px}
+.banner{top:10px;padding:8px 12px;gap:10px;font-size:12.5px;border-radius:10px} .banner small{font-size:11.5px}
+.act{padding:6px 11px;border-radius:7px;font-size:12px}
+.panel{width:290px}
+.ph{padding:8px 14px 12px;gap:6px} .crumb{font-size:11px}
+.crumb button{width:28px;height:28px;font-size:18px;margin:-4px -6px -4px 0}
+.namefld{height:34px;padding:0 10px 0 4px;gap:8px;border-radius:7px} .namefld input{height:30px;font-size:15px} .namefld>span{font-size:11px}
+.lightbtn{height:26px;padding:0 6px} .lightbtn em{width:13px;height:13px;border-radius:4px}
+.lightpop{left:14px;top:82px;padding:9px;border-radius:10px}
+.pb{padding:10px 14px 14px;gap:9px}
+.lab{font-size:10.5px;margin-bottom:-3px}
+.pre button{width:32px;height:24px;border-radius:6px} .pre svg{width:20px;height:13px}
+.sw{gap:7px} .sw button{width:22px;height:22px;border-radius:6px}
+.sendrow{gap:6px} .sendrow .num{width:50px;font-size:14px} .sendrow .k{font-size:12px}
+.ft{font-size:12px;gap:6px} .ft input[type=number]{height:26px;width:50px}
+.also{padding:6px 9px;gap:8px;font-size:12px;border-radius:8px} .also .mini{width:40px;height:22px}
+.addlink{font-size:12px}
+.opts{gap:6px} .opt{padding:7px 9px;border-radius:8px} .opt b{font-size:12.5px} .opt span{font-size:11px}
+.diff{font-size:12px;border-radius:7px} .diff button{padding:6px 0}
+.note{font-size:11.5px}
+.menu{left:86px;width:300px;padding:6px;border-radius:11px} .menu .h{font-size:10.5px;padding:4px 10px}
+.mi{min-height:30px;padding:4px 10px;font-size:12.5px;gap:8px;border-radius:6px} .mi .sub,.mi .app{font-size:11px}
+.toggle{width:30px;height:18px} .toggle::after{width:14px;height:14px} .toggle.on::after{left:14px}
+.drawer{width:310px} .drawer .dh{padding:8px 8px 8px 14px;font-size:14px} .drawer .db{padding:12px 14px;gap:10px}
+.row{min-height:26px} .seg button{padding:5px 9px;font-size:12px}
+dialog{width:340px;padding:16px;border-radius:12px} dialog h2{font-size:14.5px} dialog label{font-size:12px} dialog label.chk{font-size:12.5px} dialog form{gap:10px}
+.toast{font-size:12.5px;padding:8px 13px;bottom:40px}
+.icons{gap:6px} .icons button{border-radius:8px}
+.logorow{display:flex;align-items:center;gap:12px}
+.logorow>div:last-child{display:flex;flex-direction:column;gap:7px;align-items:flex-start}
+.logonow{width:72px;height:72px;flex:none;border-radius:8px;background:#000;box-shadow:inset 0 0 0 1px #2b2d33;display:grid;place-items:center;overflow:hidden;text-align:center}
+.logonow img{width:100%;height:100%;object-fit:contain} .logonow span{font-family:var(--mono);font-size:9.5px;color:#aab2d4;padding:4px}
 </style>
 </head>
 <body>
@@ -448,7 +493,7 @@ function valText(info,ci){
   return info.desc+(v!=null?" · "+v:"");
 }
 function drawModule(m,u,gap){
-  const W=m.w*u+(m.w-1)*gap,H=m.h*u+(m.h-1)*gap,caps=u>=170;
+  const W=m.w*u+(m.w-1)*gap,H=m.h*u+(m.h-1)*gap,caps=u>=140;
   const el=h("div",{class:"mod"+(m.attached?"":" ghost")+(sel&&sel.key===m.key&&!sel.c?" msel":""),
     title:KINDS[m.kind].n+(m.attached?"":" (not connected)"),
     style:`left:${m.x*(u+gap)}px;top:${m.y*(u+gap)}px;width:${W}px;height:${H}px`,onclick:()=>select(m.key,null)});
@@ -479,6 +524,7 @@ function drawModule(m,u,gap){
       const val=h("span",{});lcd.append(h("div",{class:"r",style:`--c:${r.color||"#8b909a"}`},h("span",{},h("i"),r.name),val));
       lcdUpd.push(()=>{const ci=liveOf(r.key,r.c);val.textContent=ci&&ci.values.length?ci.values[0]:""});
     }
+    lcd.title="The Core's display. Click to choose a logo.";lcd.onclick=e=>{e.stopPropagation();select(m.key,null)};
     p.append(lcd);
     const ky=ph*.56,kh=ph*.2;
     names.forEach((c,i)=>{
@@ -533,12 +579,12 @@ function lcdRows(){
 }
 function renderDesk(){
   if(!profile) return;
-  const desk=$("#desk"),rig=$("#rig"),mods=deskModules(),gap=12;
+  const desk=$("#desk"),rig=$("#rig"),mods=deskModules(),gap=8;
   const cols=Math.max(...mods.map(m=>m.x+m.w)),rows=Math.max(...mods.map(m=>m.y+m.h));
-  const u=Math.floor(clamp(Math.min((desk.clientWidth-90-(cols-1)*gap)/cols,(desk.clientHeight-170-(rows-1)*gap)/rows,210),56,210));
+  const u=Math.floor(clamp(Math.min((desk.clientWidth-40-(cols-1)*gap)/cols,(desk.clientHeight-96-(rows-1)*gap)/rows,150),44,150));
   upd={};lcdUpd=[];
-  rig.className="rig"+(u<130?" tight":"");
-  rig.style.cssText=`--u:${u}px;--lab:${u>=170?12.5:11}px;width:${cols*u+(cols-1)*gap}px;height:${rows*u+(rows-1)*gap}px`;
+  rig.className="rig"+(u<105?" tight":"");
+  rig.style.cssText=`--u:${u}px;--lab:${u>=140?11.5:10.5}px;width:${cols*u+(cols-1)*gap}px;height:${rows*u+(rows-1)*gap}px`;
   rig.replaceChildren(...mods.map(m=>drawModule(m,u,gap)));
   for(const f of lcdUpd) f();
   $("#hint").hidden=!!sel;
@@ -636,7 +682,7 @@ function shapeName(o){const k=curveKind(o.curve);return(k==="linear"?"straight":
 /* One graph for range, bend and the live position. End dots set the range, the middle dot bends. */
 function graph(o,w,hh,getPos,onEdit){
   const s=document.createElementNS(NS,"svg");s.setAttribute("viewBox",`0 0 ${w} ${hh}`);s.setAttribute("class",onEdit?"curve":"curve mini");s.style.height=hh+"px";
-  const full=!!onEdit,pad=full?16:3,[lo,hi,step]=span(o);
+  const full=!!onEdit,pad=full?12:3,[lo,hi,step]=span(o);
   const X=x=>pad+x*(w-2*pad),Y=v=>hh-pad-((v-lo)/(hi-lo))*(hh-2*pad);
   function draw(){
     let grid="";if(full)for(let i=1;i<4;i++)grid+=`<path d="M${X(i/4)} ${pad}V${hh-pad}M${pad} ${pad+(hh-2*pad)*i/4}H${w-pad}" stroke="#1c212c"/>`;
@@ -726,10 +772,11 @@ function renderPanel(){
 function modulePanel(key,x,modName){
   const m=deskModules().find(m=>m.key===key),pm=x.pm;
   const pb=h("div",{class:"pb"});
+  if(x.kind==="core") pb.append(...logoSection());
   pb.append(h("div",{class:"note"},!m||!m.attached?"This module is in the profile but not connected right now.":m.verified===false?"Connected. Reprise reads this module type from the protocol notes; it has not been checked on real hardware yet.":"Connected."),
     h("div",{class:"lab"},"Light for the whole module"),
     swatches(pm&&pm.color,col=>{const[kind,i]=key.split(":");let q=pmod(kind,+i);if(!q){q={type:kind,index:+i,controls:{}};profile.modules.push(q)}setField(q,"color",col);commit(true)}),
-    h("div",{class:"note"},"Used by controls that have no colour of their own. Click a fader, dial or button on the module to set what it does."));
+    h("div",{class:"note"},"Used by controls that have no colour of their own."));
   if(pm&&(!m||!m.attached)) pb.append(h("button",{class:"addlink danger",onclick:async()=>{
     if(!await ask({title:"Forget this module?",text:`${modName} and what its controls do are removed from this profile. Undo brings it back.`,ok:"Forget",danger:true})) return;
     profile.modules.splice(profile.modules.indexOf(pm),1);sel=null;commit(true)}},"Forget this module"));
@@ -744,7 +791,7 @@ function outputsEditor(key,c,outs,t){
     commit(true);
   };
   const also=(q,j)=>{
-    const g=graph(q,46,26);
+    const g=graph(q,40,22);
     return h("div",{class:"also"},g,h("div",{},h("div",{},j===0?"Sends ":"Also sends ",h("b",{},outDesc([q])+(q.type==="cc"&&ccName(q.cc)?" "+ccName(q.cc):""))),
       h("div",{class:"note"},`${q.min} to ${q.max} · ${shapeName(q)}`)),
       h("button",{class:"link",onclick:()=>{outIdx=j;renderPanel()}},"Edit"),
@@ -766,7 +813,7 @@ function outputsEditor(key,c,outs,t){
       [...pre.children].forEach((b,n)=>b.classList.toggle("on",n===4?!!o.invert:n===0?k==="linear":n===3?k==="points":k==="gamma"&&(n===1?o.curve.gamma>1:o.curve.gamma<1)));
       commit();
     };
-    const g=graph(o,338,150,()=>{const ci=liveOf(key,c);return ci&&ci.position!=null?ci.position:null},()=>sync(false));
+    const g=graph(o,258,104,()=>{const ci=liveOf(key,c);return ci&&ci.position!=null?ci.position:null},()=>sync(false));
     for(const[n,d,cv]of PRESETS) pre.append(h("button",{title:n,html:`<svg viewBox="0 0 24 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="${d}"/></svg>`,onclick:()=>{o.curve=clone(cv);g.redraw();sync()}}));
     pre.append(h("button",{title:"Reversed",html:`<svg viewBox="0 0 24 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 2L22 14"/></svg>`,onclick:()=>{o.invert=!o.invert;g.redraw();sync()}}));
     out.push(h("div",{class:"labrow"},h("div",{class:"lab"},"Response"),pre),g,
@@ -840,7 +887,7 @@ function openMenu(){
   $("#menu").replaceChildren(
     h("div",{class:"grp"},h("div",{class:"h"},"Profiles"),...profiles.map(p=>h("button",{class:"mi"+(p.file===file?" cur":""),onclick:()=>{closeOverlay();if(p.file!==file)activate(p.file)}},
       h("span",{class:"ck"},p.file===file?"✓":""),p.file===file&&logoUrl(profile.logo)?h("img",{src:logoUrl(profile.logo),alt:""}):null,p.file===file?profile.name:p.name,appTag(p.file===file?profile:p)?h("span",{class:"app"},appTag(p.file===file?profile:p)):null))),
-    h("div",{class:"grp"},act("+","New profile from this desk",newProfile),act("⧉","Save a copy as…",copyProfile),act("✎","Rename",renameProfile),act("◧","Logo…",chooseLogo,null,"Shown on the Core's display with the profile's name")),
+    h("div",{class:"grp"},act("+","New profile from this desk",newProfile),act("⧉","Save a copy as…",copyProfile),act("✎","Rename",renameProfile)),
     h("div",{class:"grp"},
       act("◎",apps?"Used when "+appTag(profile)+" is in front":"Use with a program…",programs,null,apps?apps+(settings.follow_apps?"":" · switching is off"):"Bring this profile up when that program is in front"),
       act("⇪","Install in Cubase MIDI Remote",cubase,null,"Shows these controls in Cubase, ready to map"),
@@ -937,19 +984,16 @@ function toLogo(src){
   });
 }
 const iconLogo=name=>toLogo("data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svgIcon(ICONS[name])));
-function chooseLogo(){
-  const d=$("#dlg");
-  const use=async make=>{try{const l=await make();if(l)profile.logo=l;else delete profile.logo;d.close();commit(true)}catch(e){toast(e.message)}};
+/* the logo choice, shown in the Core's panel: the logo is what its display shows */
+function logoSection(){
+  const use=async make=>{try{const l=await make();if(l)profile.logo=l;else delete profile.logo;commit(true)}catch(e){toast(e.message)}};
   const file=h("input",{type:"file",accept:"image/*",hidden:true,onchange:e=>{const f=e.target.files[0];if(!f)return;const u=URL.createObjectURL(f);use(()=>toLogo(u).finally(()=>URL.revokeObjectURL(u)))}});
-  d.replaceChildren(h("form",{onsubmit:e=>e.preventDefault()},
-    h("h2",{},"Logo for “"+profile.name+"”"),
-    h("div",{class:"note"},"Fills the Core's display on its own, so you can see at a glance which profile is on. Transparent parts of a PNG show as black."),
-    h("div",{class:"icons"},...Object.keys(ICONS).map(n=>h("button",{type:"button",title:n,html:svgIcon(ICONS[n]),onclick:()=>use(()=>iconLogo(n))}))),
-    file,
-    h("div",{class:"btns"},h("button",{type:"button",class:"act quiet",onclick:()=>use(()=>null)},"No logo"),
-      h("button",{type:"button",class:"act quiet",onclick:()=>file.click()},"Your own picture…"),
-      h("button",{type:"button",class:"act",onclick:()=>d.close()},"Close"))));
-  d.oncancel=null;d.showModal();
+  const lu=logoUrl(profile.logo);
+  return[h("div",{class:"lab"},"Display"),
+    h("div",{class:"logorow"},h("div",{class:"logonow"},lu?h("img",{src:lu,alt:""}):h("span",{},"Name and labels")),
+      h("div",{},h("button",{class:"act",onclick:()=>file.click()},"Upload a logo…"),lu?h("button",{class:"addlink",onclick:()=>use(()=>null)},"Remove logo"):null,file)),
+    h("div",{class:"note"},"The logo fills the Core's display while “"+profile.name+"” is on. Transparent parts of a PNG show as black."),
+    h("div",{class:"icons"},...Object.keys(ICONS).map(n=>h("button",{title:n,html:svgIcon(ICONS[n]),onclick:()=>use(()=>iconLogo(n))})))];
 }
 
 /* ---------- settings and activity ---------- */
@@ -1026,6 +1070,7 @@ document.addEventListener("keydown",e=>{
 let rz=0;new ResizeObserver(()=>{cancelAnimationFrame(rz);rz=requestAnimationFrame(renderDesk)}).observe($("#desk"));
 window.addEventListener("beforeunload",()=>{if(dirty&&profile)fetch("/api/profiles/"+encodeURIComponent(file),{method:"PUT",headers:HDR,body:JSON.stringify(profile),keepalive:true})});
 
+try{if(matchMedia("(display-mode: standalone)").matches||!window.menubar||!window.menubar.visible){if(localStorage.getItem("size")!=="2"){localStorage.setItem("size","2");window.resizeTo(940,600)}}}catch{}
 (async()=>{
   try{
     await loadProfiles();
