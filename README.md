@@ -85,7 +85,9 @@ with undo.
   `Cubase*` or `Dorico5.exe`, and it comes up when that program is in front.
 - **Cubase:** "Install script for Cubase" writes a MIDI Remote script to
   `Documents\Steinberg\Cubase\MIDI Remote\Driver Scripts\Local\contenu\reprise`.
-- The Core's display shows the profile's logo, its name and the labels.
+- The Core's display shows the profile's logo alone, filling the screen, with
+  transparent parts of a PNG on black. A profile without a logo shows its name
+  and the labels.
 - Settings also hold the MIDI port name, display rotation and start with
   Windows.
 - `reprise-app --demo` runs against a pretend controller, to try the window

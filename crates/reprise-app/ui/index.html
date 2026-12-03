@@ -114,7 +114,8 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--text)}
   color:#e9ecff;font-family:var(--mono);padding:calc(var(--u)*.06);display:flex;flex-direction:column;gap:calc(var(--u)*.02);overflow:hidden}
 .lcd .n{font-size:calc(var(--u)*.075);font-weight:500;line-height:1.15}
 .lcd img{width:42%;aspect-ratio:1;align-self:center;image-rendering:auto}
-.lcd.logo .n{text-align:center}
+.lcd.logo{padding:0;align-items:center;justify-content:center;background:#000}
+.lcd.logo img{width:auto;height:100%;aspect-ratio:1;object-fit:contain}
 .lcd .r{font-size:calc(var(--u)*.052);color:#aab2d4;display:flex;justify-content:space-between;gap:4px;white-space:nowrap}
 .lcd .r span:first-child{overflow:hidden;text-overflow:ellipsis}
 .lcd .r i{width:7px;height:7px;border-radius:2px;background:var(--c);display:inline-block;margin-right:4px}
@@ -473,8 +474,8 @@ function drawModule(m,u,gap){
   if(m.kind==="core"){
     const lu=logoUrl(profile.logo);
     const lcdH=ph*.46,lcd=h("div",{class:"lcd"+(settings.display==="off"?" off":"")+(lu?" logo":""),style:`left:${pw*.08}px;top:${ph*.04}px;width:${pw*.84}px;height:${lcdH}px`},
-      lu?h("img",{src:lu,alt:""}):null,h("div",{class:"n"},profile.name));
-    for(const r of lcdRows().slice(0,lu?2:4)){
+      lu?h("img",{src:lu,alt:""}):h("div",{class:"n"},profile.name));
+    if(!lu) for(const r of lcdRows().slice(0,4)){
       const val=h("span",{});lcd.append(h("div",{class:"r",style:`--c:${r.color||"#8b909a"}`},h("span",{},h("i"),r.name),val));
       lcdUpd.push(()=>{const ci=liveOf(r.key,r.c);val.textContent=ci&&ci.values.length?ci.values[0]:""});
     }
@@ -895,7 +896,7 @@ async function deleteProfile(){
 }
 
 /* ---------- profile logo ---------- */
-const LOGO=80;
+const LOGO=120;
 const svgIcon=d=>`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" width="80" height="80" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 const ICONS={
   cube:'<path d="M40 6l29 17v34L40 74 11 57V23z" stroke="#e8423a"/><path d="M11 23l29 17 29-17M40 40v34" stroke="#e8423a"/>',
@@ -942,7 +943,7 @@ function chooseLogo(){
   const file=h("input",{type:"file",accept:"image/*",hidden:true,onchange:e=>{const f=e.target.files[0];if(!f)return;const u=URL.createObjectURL(f);use(()=>toLogo(u).finally(()=>URL.revokeObjectURL(u)))}});
   d.replaceChildren(h("form",{onsubmit:e=>e.preventDefault()},
     h("h2",{},"Logo for “"+profile.name+"”"),
-    h("div",{class:"note"},"Shown on the Core's display above the profile's name, so you can see at a glance which profile is on."),
+    h("div",{class:"note"},"Fills the Core's display on its own, so you can see at a glance which profile is on. Transparent parts of a PNG show as black."),
     h("div",{class:"icons"},...Object.keys(ICONS).map(n=>h("button",{type:"button",title:n,html:svgIcon(ICONS[n]),onclick:()=>use(()=>iconLogo(n))}))),
     file,
     h("div",{class:"btns"},h("button",{type:"button",class:"act quiet",onclick:()=>use(()=>null)},"No logo"),

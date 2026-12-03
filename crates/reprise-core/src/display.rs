@@ -104,14 +104,30 @@ impl Canvas {
         }
     }
 
-    /// Draws a square RGBA picture scaled to `side` pixels, over black.
+    /// Draws a square RGBA picture scaled to `side` pixels (bilinear), over
+    /// black: transparent parts stay black.
     fn picture(&mut self, x: usize, y: usize, side: usize, size: usize, rgba: &[u8]) {
+        if size == 0 || rgba.len() < size * size * 4 {
+            return;
+        }
+        let at = |sx: usize, sy: usize, ch: usize| rgba[(sy * size + sx) * 4 + ch] as f32;
+        let scale = size as f32 / side as f32;
         for dy in 0..side {
+            let fy = ((dy as f32 + 0.5) * scale - 0.5).clamp(0.0, (size - 1) as f32);
+            let (y0, ty) = (fy as usize, fy.fract());
+            let y1 = (y0 + 1).min(size - 1);
             for dx in 0..side {
-                let i = ((dy * size / side) * size + dx * size / side) * 4;
-                let Some(px) = rgba.get(i..i + 4) else { continue };
-                let mix = |c: u8| (c as u16 * px[3] as u16 / 255) as u8;
-                self.set(x + dx, y + dy, (mix(px[0]), mix(px[1]), mix(px[2])));
+                let fx = ((dx as f32 + 0.5) * scale - 0.5).clamp(0.0, (size - 1) as f32);
+                let (x0, tx) = (fx as usize, fx.fract());
+                let x1 = (x0 + 1).min(size - 1);
+                // Blend premultiplied colour so transparent edges do not bleed.
+                let sample = |ch: usize| {
+                    let p = |sx, sy| at(sx, sy, ch) * at(sx, sy, 3) / 255.0;
+                    let top = p(x0, y0) * (1.0 - tx) + p(x1, y0) * tx;
+                    let bot = p(x0, y1) * (1.0 - tx) + p(x1, y1) * tx;
+                    (top * (1.0 - ty) + bot * ty).round().clamp(0.0, 255.0) as u8
+                };
+                self.set(x + dx, y + dy, (sample(0), sample(1), sample(2)));
             }
         }
     }
@@ -165,9 +181,9 @@ pub fn render(screen: &Screen, rotate: u16) -> Vec<u8> {
     let mut canvas = Canvas::new();
     let mut y = 10;
     if let Some((size, rgba)) = &screen.logo {
-        let side = 112;
-        canvas.picture((DISPLAY_SIZE - side) / 2, y, side, *size, rgba);
-        y += side + 10;
+        // A profile with a logo shows only the logo, filling the screen.
+        canvas.picture(0, 0, DISPLAY_SIZE, *size, rgba);
+        return encode(&canvas, rotate);
     }
     // Title: up to two lines, 24 px characters (10 per line).
     for line in wrap(&screen.title, 10).into_iter().take(2) {
@@ -192,7 +208,10 @@ pub fn render(screen: &Screen, rotate: u16) -> Vec<u8> {
         canvas.text(28, y, &truncate(label, 13), 2, WHITE);
         y += 20;
     }
+    encode(&canvas, rotate)
+}
 
+fn encode(canvas: &Canvas, rotate: u16) -> Vec<u8> {
     let n = DISPLAY_SIZE;
     let mut out = Vec::with_capacity(n * n * 2);
     for y in 0..n {
@@ -257,6 +276,19 @@ mod tests {
         assert!(screen.logo.is_some());
         let plain = Screen { logo: None, ..screen.clone() };
         assert_ne!(render(&screen, 0), render(&plain, 0));
+    }
+
+    #[test]
+    fn a_logo_fills_the_screen_alone_and_transparency_is_black() {
+        // 2x2 logo: opaque red, transparent white, opaque red, transparent white.
+        let rgba = vec![255, 0, 0, 255, 255, 255, 255, 0, 255, 0, 0, 255, 255, 255, 255, 0];
+        let with = |title: &str| Screen { title: title.into(), subtitle: String::new(), lines: vec![("X".into(), None)], logo: Some((2, rgba.clone())) };
+        let img = render(&with("A"), 0);
+        // Name and labels are not drawn: the image does not depend on them.
+        assert_eq!(img, render(&with("Something else"), 0));
+        let px = |x: usize, y: usize| u16::from_be_bytes([img[(y * 240 + x) * 2], img[(y * 240 + x) * 2 + 1]]);
+        assert_eq!(px(0, 0), 0xF800, "left edge is the logo's red");
+        assert_eq!(px(239, 239), 0, "transparent right edge is black");
     }
 
     #[test]
