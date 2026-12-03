@@ -252,7 +252,9 @@ fn parse_profile(body: &str) -> Result<Profile> {
 }
 
 fn cubase_script(app: &App, file: &str) -> Result<(Profile, String)> {
-    let profile = app.store.load(file)?;
+    let mut profile = app.store.load(file)?;
+    // The app sends on the Reprise port, so that is the port the script names.
+    profile.route = reprise_core::profile::Route::Computer;
     let settings = app.store.settings();
     let computer_port = settings.midi_port_name();
     let port = cubase::port_name(&profile, &computer_port);

@@ -232,6 +232,11 @@ impl Store {
     }
 }
 
+/// Whether a MIDI port name is the Core's own port.
+pub fn is_core_port(name: &str) -> bool {
+    name.to_ascii_lowercase().contains("monogram")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -295,9 +300,4 @@ mod tests {
         assert!(store.settings().follow_apps);
         fs::remove_dir_all(home).unwrap();
     }
-}
-
-/// Whether a MIDI port name is the Core's own port.
-pub fn is_core_port(name: &str) -> bool {
-    name.to_ascii_lowercase().contains("monogram")
 }

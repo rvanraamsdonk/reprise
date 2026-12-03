@@ -1084,7 +1084,7 @@ function openMenu(main){
     h("div",{class:"grp"},
       act("◎",apps?"Used when "+appTag(profile)+" is in front":"Use with a program…",programs,null,apps?apps+(settings.follow_apps?"":" · switching is off"):"Bring this profile up when that program is in front"),
       act("⇪","Install in Cubase MIDI Remote",cubase,null,"To map faders to Cubase itself, not to tracks"),
-      act("♪","Profile options",profileOptions,null,`Channel ${profile.midi_channel} · sent by ${routeName(profile.route)}`)),
+      act("♪","Profile options",profileOptions,null,`MIDI channel ${profile.midi_channel}`)),
     h("div",{class:"grp"},act("○","About Reprise",showAbout)));
   $("#scrim").classList.add("open");menu.classList.add("open");$(main?"#menuBtn":"#profBtn").classList.add(main?"lit":"open");
 }
@@ -1137,11 +1137,9 @@ async function cubase(){
 }
 async function profileOptions(){
   const r=await ask({title:"Profile options",fields:[
-    {key:"ch",label:"MIDI channel",type:"number",value:profile.midi_channel,min:1,max:16},
-    {key:"route",label:"Who sends the MIDI",type:"select",value:profile.route||"auto",options:[["auto","Whichever fits (recommended)"],["core","The Core, on “Monogram MIDI”"],["computer","The computer, on the “Reprise” port"]],
-      hint:"The Core can send plain controllers by itself. Curves, ranges and several sends at once need the computer."}],ok:"Done"});
+    {key:"ch",label:"MIDI channel",type:"number",value:profile.midi_channel,min:1,max:16}],ok:"Done"});
   if(!r) return;
-  profile.midi_channel=clamp(+r.ch||1,1,16);profile.route=r.route;commit(true);
+  profile.midi_channel=clamp(+r.ch||1,1,16);delete profile.route;commit(true);
 }
 async function deleteProfile(){
   const other=profiles.find(p=>p.file!==file);

@@ -174,7 +174,7 @@ impl Runtime {
         let mut runtime = Runtime {
             settings,
             file,
-            engine: Engine::new(profile),
+            engine: Engine::new(on_computer(profile)),
             device: if demo { Link::Demo(Demo::new()) } else { Link::Device(Device::spawn(None)) },
             sink: None,
             sink_tried: None,
@@ -282,7 +282,7 @@ impl Runtime {
             Command::Apply { file, profile } => {
                 let switched = file != self.file;
                 self.file = file;
-                let events = self.engine.set_profile(profile);
+                let events = self.engine.set_profile(on_computer(profile));
                 self.dispatch(events);
                 if self.engine.route() != Route::Computer {
                     self.sink = None;
@@ -532,4 +532,11 @@ impl Runtime {
             }
         }
     }
+}
+
+/// The app always sends the MIDI itself, on the Reprise port: one port for
+/// a music program to listen to, whatever the profile file says.
+fn on_computer(mut profile: Profile) -> Profile {
+    profile.route = Route::Computer;
+    profile
 }
