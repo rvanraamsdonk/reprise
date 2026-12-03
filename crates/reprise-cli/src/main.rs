@@ -453,7 +453,6 @@ fn doctor(midi_out: &str, port: Option<String>) -> Result<()> {
     match midi::open_output(midi_out) {
         Ok(mut sink) => {
             println!("   Using {}", sink.describe());
-            println!("   (Only the computer route needs this port; the Core route does not.)");
             match midi::loopback_check(sink.as_mut(), midi_out) {
                 Ok(took) => println!(
                     "   A test message came back on the MIDI input \"{midi_out}\" in {:.1} ms",
