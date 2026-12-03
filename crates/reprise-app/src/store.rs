@@ -37,7 +37,12 @@ pub struct Settings {
 impl Settings {
     /// The MIDI port for the computer route, "Reprise" when none is set.
     pub fn midi_port_name(&self) -> String {
-        self.midi_port.clone().filter(|p| !p.trim().is_empty()).unwrap_or_else(|| "Reprise".into())
+        // The Core's own port is where the Core sends from. MIDI the computer
+        // writes to it goes into the Core, never to a music program.
+        self.midi_port
+            .clone()
+            .filter(|p| !p.trim().is_empty() && !is_core_port(p))
+            .unwrap_or_else(|| "Reprise".into())
     }
 }
 
@@ -290,4 +295,9 @@ mod tests {
         assert!(store.settings().follow_apps);
         fs::remove_dir_all(home).unwrap();
     }
+}
+
+/// Whether a MIDI port name is the Core's own port.
+pub fn is_core_port(name: &str) -> bool {
+    name.to_ascii_lowercase().contains("monogram")
 }

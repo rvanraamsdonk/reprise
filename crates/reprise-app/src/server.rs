@@ -215,7 +215,8 @@ fn route(app: &App, method: Method, url: &str, body: &str) -> Result<Reply> {
             Reply::json(json!({ "ok": true }))
         }
         (Method::Get, ["api", "midi-ports"]) => {
-            let outputs = reprise_core::midi::output_names().unwrap_or_default();
+            let mut outputs = reprise_core::midi::output_names().unwrap_or_default();
+            outputs.retain(|name| !crate::store::is_core_port(name));
             Reply::json(json!({ "outputs": outputs }))
         }
         (Method::Get, ["api", "cubase", file]) => {
