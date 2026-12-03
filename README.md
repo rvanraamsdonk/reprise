@@ -18,6 +18,13 @@ Download the latest release from the
   account only (no administrator rights) and can start Reprise at sign-in.
   Windows SmartScreen may warn that the publisher is unknown: choose
   "More info", then "Run anyway".
+
+  **Required on Windows:** Reprise sends its MIDI on a port called "Reprise",
+  and Windows cannot make one by itself. Install
+  [loopMIDI](https://www.tobias-erichsen.de/software/loopmidi.html), add a
+  port named exactly `Reprise`, and tick "Autostart loopMIDI" in its tray
+  menu so the port is there after every restart. In your DAW, enable the MIDI
+  input "Reprise".
 - **macOS 11 or later** (Apple silicon and Intel): open
   `Reprise-1.0.1-macOS.dmg` and drag Reprise to Applications. The app is not
   notarized by Apple, so the first time, right-click Reprise in Applications
