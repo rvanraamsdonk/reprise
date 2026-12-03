@@ -150,7 +150,12 @@ fn route(app: &App, method: Method, url: &str, body: &str) -> Result<Reply> {
             },
             None => Reply::error(404, format!("no font {name}")),
         },
-        (Method::Get, ["api", "state"]) => Reply::json(serde_json::to_value(app.runtime.live())?),
+        (Method::Get, ["api", "state"]) => {
+            let mut state = serde_json::to_value(app.runtime.live())?;
+            // Lets an open window notice that a newer Reprise serves it now.
+            state["page"] = json!(format!("{}-{}", env!("CARGO_PKG_VERSION"), PAGE.len()));
+            Reply::json(state)
+        }
         (Method::Get, ["api", "profiles"]) => Reply::json(json!({
             "profiles": store.list(),
             "settings": store.settings(),

@@ -838,6 +838,7 @@ function touchSelect(prev){
 async function poll(){
   try{
     const s=await api("GET","/api/state"),prev=live;live=s;
+    if(s.page){if(poll.page&&poll.page!==s.page){location.reload();return}poll.page=s.page}
     if(file&&s.active&&s.active!==file&&!poll.busy){poll.busy=true;try{await loadProfiles();await openProfile(s.active)}finally{poll.busy=false}}
     let redraw=false;
     const key=JSON.stringify(s.modules)+"|"+s.connection+"|"+(s.midi_error||"");
