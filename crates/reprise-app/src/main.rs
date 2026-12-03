@@ -55,7 +55,7 @@ pub fn open_window(port: u16) {
         use std::os::windows::process::CommandExt;
         use std::process::Command;
         const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-        let args = ["/C", "start", "", "msedge", &format!("--app={url}"), "--window-size=860,470"];
+        let args = ["/C", "start", "", "msedge", &format!("--app={url}"), "--window-size=720,470"];
         let edge = Command::new("cmd").args(args).creation_flags(CREATE_NO_WINDOW).status();
         if !edge.is_ok_and(|s| s.success()) {
             let _ =

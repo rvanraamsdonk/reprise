@@ -762,6 +762,7 @@ function renderDesk(){
   if(!profile) return;
   const desk=$("#desk"),rig=$("#rig"),mods=deskModules(),gap=8;
   const cols=Math.max(...mods.map(m=>m.x+m.w)),rows=Math.max(...mods.map(m=>m.y+m.h));
+  fitWindow(cols);
   const u=Math.floor(clamp(Math.min((desk.clientWidth-24-(cols-1)*gap)/cols,(desk.clientHeight-48-(rows-1)*gap)/rows,84),30,84));
   upd={};lcdUpd=[];
   rig.className="rig"+(u<70?" tight":"");
@@ -1285,10 +1286,20 @@ function unzoom(){
   for(const st of steps){const d=Math.abs(st-raw);if(d<best){best=d;z=st}}
   return z;
 }
+/* The app window opens compact every time: the modules, the side panel, nothing more. */
+let appZoom=0;
 try{if(matchMedia("(display-mode: standalone)").matches||!window.menubar||!window.menubar.visible){
-  const z=unzoom();if(z!==1)document.documentElement.style.zoom=1/z;
-  if(localStorage.getItem("size")!=="5"){localStorage.setItem("size","5");const W=860,H=470;window.resizeTo(Math.round(W/z),Math.round(H/z));setTimeout(()=>{if(Math.abs(outerWidth-W)>24)window.resizeTo(W,H)},300)}
+  appZoom=unzoom();if(appZoom!==1)document.documentElement.style.zoom=1/appZoom;
 }}catch{}
+function fitWindow(cols){
+  if(!appZoom||fitWindow.done) return; fitWindow.done=true;
+  const W=clamp(cols*84+(cols-1)*8+56+224+16,720,1200),H=470,z=appZoom;
+  try{
+    if(Math.abs(outerWidth-W)<=8&&Math.abs(outerHeight-H)<=8) return;
+    window.resizeTo(Math.round(W/z),Math.round(H/z));
+    setTimeout(()=>{if(Math.abs(outerWidth-W)>24)window.resizeTo(W,H)},300);
+  }catch{}
+}
 (async()=>{
   try{
     await loadProfiles();
