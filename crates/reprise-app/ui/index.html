@@ -366,6 +366,48 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline-color:var(
 .toast{background:var(--cn-panel);color:var(--cn-text);border-radius:8px} .toast.info{background:var(--cn-panel);border-color:var(--cn-confirm);color:var(--cn-text)}
 .about{background:var(--cn-ink);border-radius:8px;padding:14px;display:flex;flex-direction:column;gap:8px;color:var(--cn-ink-muted);font-size:11.5px;margin-top:6px}
 .about .badge{color:var(--cn-paper);margin:0} .about .maker{color:var(--cn-paper);margin:0}
+
+/* ================= small and quiet: the whole window is about 780 by 400 ================= */
+body{font-size:11.5px;line-height:1.4}
+input,select{height:24px;padding:0 6px;border-radius:5px;font-size:11.5px}
+.bar{height:32px;gap:5px;padding:0 8px 0 12px}
+.badge{font-size:10.5px;gap:8px;margin-right:8px;letter-spacing:.3em} .badge i{width:7px;height:7px}
+.prof{height:22px;width:230px;font-size:11.5px;border-radius:6px;padding:0 8px;gap:7px} .prof img{width:14px;height:14px;border-radius:3px;margin-left:-2px} .prof .st{font-size:9.5px}
+.chev{width:5px;height:5px;border-width:1.4px}
+.iconbtn{width:24px;height:22px;border-radius:5px;box-shadow:0 1px 0 var(--cn-key-shadow)} .iconbtn svg{width:12px;height:12px}
+.status{font-size:10.5px;gap:6px;margin-right:4px} .status .d{width:6px;height:6px}
+.maker{font-size:11px;margin-left:4px;gap:4px} .maker svg{width:13px;height:13px}
+.hint{display:none}
+.foot{height:22px;padding:0 10px;font-size:10.5px} .pulse{font-size:10px;gap:6px} .pulse i{width:5px;height:5px}
+.banner{top:8px;padding:6px 10px;font-size:11.5px} .banner small{font-size:10.5px}
+.act,.act.quiet{font-size:10px;padding:5px 9px;border-radius:5px;box-shadow:0 1px 0 var(--cn-key-shadow)}
+.mod.msel{outline-width:2px;outline-offset:2px}
+.hit.sel{box-shadow:0 0 0 2px var(--cn-accent),0 0 14px rgba(242,145,58,.45)}
+.panel{width:240px}
+.ph{padding:6px 12px 9px;gap:5px} .crumb{font-size:10px} .crumb button{width:22px;height:22px;font-size:15px}
+.namefld{height:26px;border-radius:6px;padding:0 8px 0 3px;gap:6px} .namefld input{height:24px;font-size:12px} .namefld>span{font-size:9.5px}
+.lightbtn{height:20px;padding:0 5px;border-radius:5px;box-shadow:0 1px 0 var(--cn-key-shadow)} .lightbtn em{width:10px;height:10px;border-radius:3px}
+.lightpop{left:12px;top:64px;padding:8px}
+.pb{padding:8px 12px 12px;gap:7px}
+.lab,.menu .h{font-size:9.5px;padding-bottom:3px;margin-top:3px}
+.pre{gap:3px} .pre button{width:26px;height:20px;border-radius:5px;box-shadow:0 1px 0 var(--cn-key-shadow)} .pre svg{width:16px;height:11px}
+.sw{gap:6px} .sw button{width:18px;height:18px;border-radius:5px}
+.sendrow .num{width:42px;font-size:12px} .sendrow .k{font-size:11px}
+.ft{font-size:11px} .ft input[type=number]{height:22px;width:42px}
+.also{padding:5px 8px;font-size:11px} .addlink{font-size:11px} .note{font-size:10.5px;line-height:1.4}
+.opts{gap:5px} .opt{padding:5px 18px 5px 8px;border-radius:6px;box-shadow:0 1px 0 var(--cn-key-shadow)} .opt b{font-size:9.5px} .opt span{font-size:10px;line-height:1.3} .opt::after{right:6px;top:7px;width:5px;height:5px}
+.diff button{padding:4px 0;font-size:9.5px} .seg button{padding:3px 7px;font-size:9.5px} .diff,.seg{box-shadow:0 1px 0 var(--cn-key-shadow);border-radius:5px}
+.row{min-height:22px} .row>span:first-child,.ft label,.ft>span{font-size:9px}
+.toggle{width:24px;height:14px} .toggle::after{width:10px;height:10px} .toggle.on::after{left:12px}
+.menu{left:84px;top:2px;width:250px;padding:5px} .mi{min-height:24px;padding:3px 8px;font-size:11.5px;gap:7px} .mi .sub,.mi .app{font-size:10px} .mi img{width:15px;height:15px}
+.grp{padding:3px 0}
+.drawer{width:250px} .drawer .dh{padding:6px 6px 0 12px;font-size:10.5px} .drawer .db{padding:8px 12px;gap:7px}
+dialog{width:300px;padding:14px} dialog h2{font-size:11px} dialog label{font-size:11px} dialog label.chk{font-size:11.5px}
+.icons{gap:5px} .icons button{border-radius:6px;box-shadow:0 1px 0 var(--cn-key-shadow)}
+.logorow{gap:10px} .logonow{width:56px;height:56px;border-radius:6px}
+.toast{font-size:11.5px;padding:6px 11px;bottom:28px}
+.about{padding:10px;font-size:10.5px;gap:6px}
+.key b{white-space:nowrap;max-width:100%}
 </style>
 </head>
 <body>
@@ -384,7 +426,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline-color:var(
     <div class="banner" id="banner" hidden></div>
     <div class="rig" id="rig"></div>
     <div class="hint" id="hint">Click a control, or move it on your desk, to set what it does.</div>
-    <div class="foot"><span class="pulse idle" id="pulse"><i></i><span>Nothing sent yet</span></span><span class="grow"></span><button class="link" id="actBtn">Show activity</button></div>
+    <div class="foot"><span class="pulse idle" id="pulse"><i></i><span>Click a control, or move it, to set it up</span></span><span class="grow"></span><button class="link" id="actBtn">Show activity</button></div>
   </div>
   <aside class="panel" id="panel"></aside>
   <div class="scrim" id="scrim"></div>
@@ -477,7 +519,7 @@ function outDesc(outs){
 function actDesc(a){
   if(!a) return "";
   if(a.type==="profile"){const p=profiles.find(p=>p.file===a.file);return "Go to "+(p?p.name:"a missing profile")}
-  return{next_profile:"Next profile",previous_profile:"Previous profile",cc:"CC "+a.cc,note:"Note "+a.note,program_change:"Program "+a.program}[a.type]||"";
+  return{next_profile:"Next",previous_profile:"Previous",cc:"CC "+a.cc,note:"Note "+a.note,program_change:"Program "+a.program}[a.type]||"";
 }
 function liveOf(key,c){
   if(!live) return null;
@@ -667,9 +709,9 @@ function renderDesk(){
   if(!profile) return;
   const desk=$("#desk"),rig=$("#rig"),mods=deskModules(),gap=8;
   const cols=Math.max(...mods.map(m=>m.x+m.w)),rows=Math.max(...mods.map(m=>m.y+m.h));
-  const u=Math.floor(clamp(Math.min((desk.clientWidth-40-(cols-1)*gap)/cols,(desk.clientHeight-96-(rows-1)*gap)/rows,150),44,150));
+  const u=Math.floor(clamp(Math.min((desk.clientWidth-28-(cols-1)*gap)/cols,(desk.clientHeight-58-(rows-1)*gap)/rows,104),34,104));
   upd={};lcdUpd=[];
-  rig.className="rig"+(u<105?" tight":"");
+  rig.className="rig"+(u<84?" tight":"");
   rig.style.cssText=`--u:${u}px;--lab:${u>=140?11.5:10.5}px;width:${cols*u+(cols-1)*gap}px;height:${rows*u+(rows-1)*gap}px`;
   rig.replaceChildren(...mods.map(m=>drawModule(m,u,gap)));
   for(const f of lcdUpd) f();
@@ -902,7 +944,7 @@ function outputsEditor(key,c,outs,t){
       [...pre.children].forEach((b,n)=>b.classList.toggle("on",n===4?!!o.invert:n===0?k==="linear":n===3?k==="points":k==="gamma"&&(n===1?o.curve.gamma>1:o.curve.gamma<1)));
       commit();
     };
-    const g=graph(o,258,104,()=>{const ci=liveOf(key,c);return ci&&ci.position!=null?ci.position:null},()=>sync(false));
+    const g=graph(o,212,84,()=>{const ci=liveOf(key,c);return ci&&ci.position!=null?ci.position:null},()=>sync(false));
     for(const[n,d,cv]of PRESETS) pre.append(h("button",{title:n,html:`<svg viewBox="0 0 24 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="${d}"/></svg>`,onclick:()=>{o.curve=clone(cv);g.redraw();sync()}}));
     pre.append(h("button",{title:"Reversed",html:`<svg viewBox="0 0 24 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 2L22 14"/></svg>`,onclick:()=>{o.invert=!o.invert;g.redraw();sync()}}));
     out.push(h("div",{class:"labrow"},h("div",{class:"lab"},"Response"),pre),g,
@@ -1160,7 +1202,7 @@ document.addEventListener("keydown",e=>{
 let rz=0;new ResizeObserver(()=>{cancelAnimationFrame(rz);rz=requestAnimationFrame(renderDesk)}).observe($("#desk"));
 window.addEventListener("beforeunload",()=>{if(dirty&&profile)fetch("/api/profiles/"+encodeURIComponent(file),{method:"PUT",headers:HDR,body:JSON.stringify(profile),keepalive:true})});
 
-try{if(matchMedia("(display-mode: standalone)").matches||!window.menubar||!window.menubar.visible){if(localStorage.getItem("size")!=="2"){localStorage.setItem("size","2");window.resizeTo(940,600)}}}catch{}
+try{if(matchMedia("(display-mode: standalone)").matches||!window.menubar||!window.menubar.visible){if(localStorage.getItem("size")!=="3"){localStorage.setItem("size","3");window.resizeTo(780,400)}}}catch{}
 (async()=>{
   try{
     await loadProfiles();
