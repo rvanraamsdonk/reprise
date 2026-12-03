@@ -408,6 +408,44 @@ dialog{width:300px;padding:14px} dialog h2{font-size:11px} dialog label{font-siz
 .toast{font-size:11.5px;padding:6px 11px;bottom:28px}
 .about{padding:10px;font-size:10.5px;gap:6px}
 .key b{white-space:nowrap;max-width:100%}
+
+/* ================= fine: light, small type that sits next to a DAW; the panel never scrolls at the opening size ================= */
+body{font-size:11px;line-height:1.35;font-weight:400;-webkit-font-smoothing:antialiased}
+input,select{height:20px;font-size:11px;padding:0 5px;border-radius:4px}
+.bar{height:28px;gap:4px;padding:0 6px 0 10px}
+.badge{font-size:9.5px;letter-spacing:.3em;gap:7px;margin-right:6px;font-weight:600} .badge i{width:6px;height:6px}
+.prof{height:20px;width:210px;font-size:11px;border-radius:5px;padding:0 7px} .prof img{width:12px;height:12px} .prof .st{font-size:9px}
+.iconbtn{width:22px;height:20px;border-radius:4px} .iconbtn svg{width:11px;height:11px}
+.status{font-size:10px;font-weight:400} .maker{font-size:10px;font-weight:600;color:var(--cn-faint)} .maker svg{width:11px;height:11px}
+.foot{height:20px;font-size:10px} .pulse{font-size:9.5px} .link,.addlink{font-size:10.5px;font-weight:400;text-decoration:none;color:var(--cn-muted)} .link:hover,.addlink:hover{color:var(--cn-text)}
+.addlink.danger{color:var(--cn-error)}
+.act,.act.quiet{font-size:9.5px;font-weight:600;padding:4px 8px;border-radius:4px;letter-spacing:.06em}
+.etch{font-weight:400} .etch small{font-weight:500} .key b{font-weight:400}
+.panel{width:224px}
+.ph{padding:5px 10px 7px;gap:4px} .crumb{font-size:10px} .crumb button{width:18px;height:18px;font-size:13px;margin:-2px -4px -2px 0}
+.namefld{height:22px;border-radius:5px} .namefld input{height:20px;font-size:11.5px} .namefld>span{font-size:9px}
+.lightbtn{height:16px} .lightbtn em{width:9px;height:9px}
+.lightpop{top:54px;left:10px}
+.pb{padding:6px 10px 8px;gap:5px}
+.lab,.menu .h{font-size:9px;font-weight:600;letter-spacing:.14em;padding-bottom:2px;margin-top:2px;border-bottom-color:rgba(242,145,58,.25)}
+.labrow{padding-bottom:2px;margin-top:2px;border-bottom-color:rgba(242,145,58,.25)}
+.pre button{width:22px;height:16px;border-radius:4px} .pre svg{width:14px;height:9px}
+.sw{gap:5px} .sw button{width:15px;height:15px;border-radius:4px}
+.sendrow .num{width:36px;font-size:11px} .sendrow .k{font-size:10.5px}
+.ft{font-size:10.5px} .ft input[type=number]{height:20px;width:36px}
+.also{padding:4px 7px;font-size:10.5px} .note{font-size:10px;line-height:1.35}
+.opts{gap:4px} .opt{padding:4px 16px 4px 7px;border-radius:5px} .opt b{font-size:9px;font-weight:600;letter-spacing:.06em} .opt span{font-size:9.5px}
+.diff button{padding:3px 0;font-size:9px;font-weight:600} .seg button{padding:2px 6px;font-size:9px;font-weight:600}
+.row{min-height:18px} .row>span:first-child,.ft label,.ft>span{font-size:10.5px;font-weight:400;letter-spacing:0;text-transform:none;color:var(--cn-text)}
+.toggle{width:22px;height:12px} .toggle::after{width:8px;height:8px} .toggle.on::after{left:12px}
+.menu{left:76px;width:236px} .mi{min-height:21px;padding:2px 8px;font-size:11px} .mi .sub,.mi .app{font-size:9.5px} .mi img{width:13px;height:13px}
+.drawer{width:240px} .drawer .dh{font-size:9.5px;padding:5px 5px 0 10px} .drawer .db{padding:6px 10px;gap:5px}
+dialog{width:280px;padding:12px} dialog h2{font-size:10px} dialog label{font-size:10.5px} dialog label.chk{font-size:11px} dialog form{gap:8px}
+.icons{grid-template-columns:repeat(8,1fr);gap:3px} .icons button{border-radius:4px} .icons img,.icons svg{width:70%;height:70%}
+.logorow{gap:8px} .logonow{width:44px;height:44px;border-radius:5px} .logorow>div:last-child{gap:4px}
+.toast{font-size:11px;padding:5px 10px;bottom:24px}
+.about{padding:8px;font-size:10px;gap:4px}
+#rawNote{font-size:9.5px!important}
 </style>
 </head>
 <body>
@@ -709,10 +747,10 @@ function renderDesk(){
   if(!profile) return;
   const desk=$("#desk"),rig=$("#rig"),mods=deskModules(),gap=8;
   const cols=Math.max(...mods.map(m=>m.x+m.w)),rows=Math.max(...mods.map(m=>m.y+m.h));
-  const u=Math.floor(clamp(Math.min((desk.clientWidth-28-(cols-1)*gap)/cols,(desk.clientHeight-58-(rows-1)*gap)/rows,104),34,104));
+  const u=Math.floor(clamp(Math.min((desk.clientWidth-24-(cols-1)*gap)/cols,(desk.clientHeight-48-(rows-1)*gap)/rows,84),30,84));
   upd={};lcdUpd=[];
-  rig.className="rig"+(u<84?" tight":"");
-  rig.style.cssText=`--u:${u}px;--lab:${u>=140?11.5:10.5}px;width:${cols*u+(cols-1)*gap}px;height:${rows*u+(rows-1)*gap}px`;
+  rig.className="rig"+(u<70?" tight":"");
+  rig.style.cssText=`--u:${u}px;--lab:${u>=80?10:9.5}px;width:${cols*u+(cols-1)*gap}px;height:${rows*u+(rows-1)*gap}px`;
   rig.replaceChildren(...mods.map(m=>drawModule(m,u,gap)));
   for(const f of lcdUpd) f();
   const rn=$("#rawNote");if(rn)rn.textContent=rawText(rn.dataset.id);
@@ -944,7 +982,7 @@ function outputsEditor(key,c,outs,t){
       [...pre.children].forEach((b,n)=>b.classList.toggle("on",n===4?!!o.invert:n===0?k==="linear":n===3?k==="points":k==="gamma"&&(n===1?o.curve.gamma>1:o.curve.gamma<1)));
       commit();
     };
-    const g=graph(o,212,84,()=>{const ci=liveOf(key,c);return ci&&ci.position!=null?ci.position:null},()=>sync(false));
+    const g=graph(o,204,72,()=>{const ci=liveOf(key,c);return ci&&ci.position!=null?ci.position:null},()=>sync(false));
     for(const[n,d,cv]of PRESETS) pre.append(h("button",{title:n,html:`<svg viewBox="0 0 24 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="${d}"/></svg>`,onclick:()=>{o.curve=clone(cv);g.redraw();sync()}}));
     pre.append(h("button",{title:"Reversed",html:`<svg viewBox="0 0 24 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 2L22 14"/></svg>`,onclick:()=>{o.invert=!o.invert;g.redraw();sync()}}));
     out.push(h("div",{class:"labrow"},h("div",{class:"lab"},"Response"),pre),g,
@@ -1122,8 +1160,8 @@ function logoSection(){
   const lu=logoUrl(profile.logo);
   return[h("div",{class:"lab"},"Display"),
     h("div",{class:"logorow"},h("div",{class:"logonow"},lu?h("img",{src:lu,alt:""}):h("span",{},"Name and labels")),
-      h("div",{},h("button",{class:"act",onclick:()=>file.click()},"Upload a logo…"),lu?h("button",{class:"addlink",onclick:()=>use(()=>null)},"Remove logo"):null,file)),
-    h("div",{class:"note"},"The logo fills the Core's display while “"+profile.name+"” is on. Transparent parts of a PNG show as black."),
+      h("div",{},h("button",{class:"act",onclick:()=>file.click()},"Upload…"),lu?h("button",{class:"addlink",onclick:()=>use(()=>null)},"Remove logo"):null,file)),
+    h("div",{class:"note"},"Fills the Core's display. Transparent parts show as black."),
     h("div",{class:"icons"},...Object.keys(ICONS).map(n=>h("button",{title:n,html:svgIcon(ICONS[n]),onclick:()=>use(()=>iconLogo(n))})))];
 }
 
@@ -1202,7 +1240,17 @@ document.addEventListener("keydown",e=>{
 let rz=0;new ResizeObserver(()=>{cancelAnimationFrame(rz);rz=requestAnimationFrame(renderDesk)}).observe($("#desk"));
 window.addEventListener("beforeunload",()=>{if(dirty&&profile)fetch("/api/profiles/"+encodeURIComponent(file),{method:"PUT",headers:HDR,body:JSON.stringify(profile),keepalive:true})});
 
-try{if(matchMedia("(display-mode: standalone)").matches||!window.menubar||!window.menubar.visible){if(localStorage.getItem("size")!=="4"){localStorage.setItem("size","4");const W=1160,H=540,z=clamp((outerWidth-16)/innerWidth,.5,3)||1;window.resizeTo(Math.round(W/z),Math.round(H/z));setTimeout(()=>{if(Math.abs(outerWidth-W)>24)window.resizeTo(W,H)},300)}}}catch{}
+/* Undo any page zoom the browser remembers for this address, so sizes are the designed ones, and open at the designed size. */
+function unzoom(){
+  const raw=(outerWidth-16)/innerWidth;
+  const steps=[.5,.67,.75,.8,.9,1,1.1,1.25,1.5,1.75,2,2.5,3];let z=1,best=9;
+  for(const st of steps){const d=Math.abs(st-raw);if(d<best){best=d;z=st}}
+  return z;
+}
+try{if(matchMedia("(display-mode: standalone)").matches||!window.menubar||!window.menubar.visible){
+  const z=unzoom();if(z!==1)document.documentElement.style.zoom=1/z;
+  if(localStorage.getItem("size")!=="5"){localStorage.setItem("size","5");const W=860,H=470;window.resizeTo(Math.round(W/z),Math.round(H/z));setTimeout(()=>{if(Math.abs(outerWidth-W)>24)window.resizeTo(W,H)},300)}
+}}catch{}
 (async()=>{
   try{
     await loadProfiles();

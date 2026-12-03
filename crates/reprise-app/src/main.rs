@@ -53,10 +53,17 @@ pub fn open_window(port: u16) {
         use std::os::windows::process::CommandExt;
         use std::process::Command;
         const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-        let edge = Command::new("cmd")
-            .args(["/C", "start", "", "msedge", &format!("--app={url}"), "--window-size=1160,540"])
-            .creation_flags(CREATE_NO_WINDOW)
-            .status();
+        // Its own Edge profile: no zoom or window size remembered from elsewhere.
+        let profile =
+            std::env::var("LOCALAPPDATA").map(|d| format!("{d}\\Reprise\\window")).unwrap_or_default();
+        let mut args = vec!["/C".to_owned(), "start".into(), String::new(), "msedge".into()];
+        args.push(format!("--app={url}"));
+        args.push("--window-size=860,470".into());
+        if !profile.is_empty() {
+            args.push(format!("--user-data-dir={profile}"));
+            args.push("--no-first-run".into());
+        }
+        let edge = Command::new("cmd").args(&args).creation_flags(CREATE_NO_WINDOW).status();
         if !edge.is_ok_and(|s| s.success()) {
             let _ =
                 Command::new("cmd").args(["/C", "start", "", &url]).creation_flags(CREATE_NO_WINDOW).status();
