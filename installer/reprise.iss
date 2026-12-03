@@ -1,8 +1,8 @@
 ; Reprise for Windows: per-user installer (no admin prompt).
-; Build: ISCC.exe /DAppVersion=1.0.0 installer\reprise.iss   (after cargo build --release)
+; Build: ISCC.exe /DAppVersion=1.0.1 installer\reprise.iss   (after cargo build --release)
 
 #ifndef AppVersion
-  #define AppVersion "1.0.0"
+  #define AppVersion "1.0.1"
 #endif
 
 [Setup]

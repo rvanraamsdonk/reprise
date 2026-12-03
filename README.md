@@ -14,12 +14,12 @@ Monogram, and it contains none of Monogram's code, firmware or artwork.
 Download the latest release from the
 [Releases page](https://github.com/rvanraamsdonk/reprise/releases).
 
-- **Windows 10 and 11:** run `Reprise-Setup-1.0.0.exe`. It installs for your
+- **Windows 10 and 11:** run `Reprise-Setup-1.0.1.exe`. It installs for your
   account only (no administrator rights) and can start Reprise at sign-in.
   Windows SmartScreen may warn that the publisher is unknown: choose
   "More info", then "Run anyway".
 - **macOS 11 or later** (Apple silicon and Intel): open
-  `Reprise-1.0.0-macOS.dmg` and drag Reprise to Applications. The app is not
+  `Reprise-1.0.1-macOS.dmg` and drag Reprise to Applications. The app is not
   notarized by Apple, so the first time, right-click Reprise in Applications
   and choose Open, or allow it under System Settings, Privacy & Security.
   Reprise lives in the menu bar.
