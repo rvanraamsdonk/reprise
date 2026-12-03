@@ -1,6 +1,6 @@
 //! A pretend controller for trying the window without hardware
 //! (`reprise-app --demo`): a Core with a 3x slider whose faders drift and
-//! whose first button is pressed every few seconds.
+//! whose second button (next profile) is pressed now and then.
 
 use std::collections::VecDeque;
 use std::time::{Duration, Instant};
@@ -50,10 +50,10 @@ impl Demo {
         let pos = |speed: f32, phase: f32| (((t * speed + phase).sin() * 0.5 + 0.5) * 255.0) as u8;
         let v = vec![0, pos(0.7, 0.0), pos(0.4, 1.0), pos(0.25, 2.0)];
         let mut events = vec![InputEvent { id: 1, v }];
-        let press = (t % 6.0) < 0.3;
+        let press = (t % 45.0) > 44.7;
         if press != self.pressed {
             self.pressed = press;
-            events.push(InputEvent { id: 0, v: vec![press as u8] });
+            events.push(InputEvent { id: 0, v: vec![(press as u8) << 1] });
         }
         self.queue.push_back(DeviceEvent::Message(DeviceMsg::Input { events, noop: false }));
     }

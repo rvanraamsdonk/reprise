@@ -103,7 +103,7 @@ impl Store {
         fs::create_dir_all(&profiles).with_context(|| format!("cannot create {}", profiles.display()))?;
         let store = Store { dir };
         if fresh {
-            fs::write(profiles.join("expression.json"), DEFAULT_PROFILE_JSON)?;
+            fs::write(profiles.join("cubase.json"), DEFAULT_PROFILE_JSON)?;
             fs::write(profiles.join("expression-shaped.json"), SHAPED_PROFILE_JSON)?;
         }
         Ok(store)
@@ -217,10 +217,10 @@ mod tests {
         let home = temp_home("seed");
         let store = Store::at(&home).unwrap();
         let names: Vec<String> = store.list().into_iter().map(|e| e.name).collect();
-        assert_eq!(names, vec!["Expression".to_owned(), "Expression (shaped)".to_owned()]);
+        assert_eq!(names, vec!["Cubase".to_owned(), "Expression (shaped)".to_owned()]);
         let (file, profile) = store.initial().unwrap();
-        assert_eq!(file, "expression.json");
-        assert_eq!(profile.name, "Expression");
+        assert_eq!(file, "cubase.json");
+        assert_eq!(profile.name, "Cubase");
         fs::remove_dir_all(home).unwrap();
     }
 

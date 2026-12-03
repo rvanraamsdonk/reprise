@@ -18,12 +18,12 @@ window) are in place. Parts marked untested below still need the hardware.
 |---|---|
 | Connect to the Core, read firmware version and module layout | Works |
 | Read faders live, with a filter for resting flicker | Works |
-| Core route: the Core sends plain MIDI on its own port | Works: three faders, Core buttons and layer switching confirmed by hand |
-| Computer route: curves, ranges, several controllers per fader, 14-bit, pickup | Unit-tested; not yet heard in a DAW, needs a loopback MIDI port (see below) |
+| Core route: the Core sends plain MIDI on its own port | Works: three faders, Core buttons confirmed by hand |
+| Computer route: curves, ranges, several controllers per fader, 14-bit | Unit-tested; not yet heard in a DAW, needs a loopback MIDI port (see below) |
 | LED colours | Sent to the modules; result not yet checked by eye |
 | Dials, buttons, Orbiter | Decoded from the protocol, untested |
 | App: tray icon, configuration window, profile switching by program | Built and tried with a pretend controller; not yet on hardware |
-| Core display (profile name, layer, labels) | Protocol from Monobridge's notes; untested here |
+| Core display (profile logo, name, labels) | Protocol from Monobridge's notes; untested here |
 | Cubase MIDI Remote script export | Generated; not yet loaded in Cubase |
 
 Tested hardware: Core V2 (firmware 2.0.18) with one 3x slider module, on
@@ -37,8 +37,7 @@ install. The Core cannot shape values, so this route is for plain assignments:
 a fader sends one controller over its full range.
 
 **Computer route.** Reprise reads the faders, shapes the values (curve, range,
-invert, several controllers from one fader, 14-bit, pickup after a layer
-change) and sends them on a MIDI port called "Reprise".
+invert, several controllers from one fader, 14-bit) and sends them on a MIDI port called "Reprise".
 
 A profile picks its route with `"route": "core"` or `"route": "computer"`.
 Left out, Reprise uses the Core when the profile asks for nothing the Core
@@ -74,17 +73,19 @@ need the Core's serial port.
 `reprise-app` runs in the tray and opens the configuration window (an Edge
 app window on Windows). It shows the attached modules as they sit on the
 desk, with live fader positions and the values they send. Click a control to
-set what it sends (controller, range, curve, channel, invert, 14-bit, several
-outputs), what a button does, its label and LED colour, and what changes per
-layer. Edits save and apply at once.
+set what it sends (controller, range, curve, invert, 14-bit, several outputs),
+what a button does, its label and LED colour. Edits save and apply at once,
+with undo.
 
-- Profiles live in `%APPDATA%\Reprise\profiles`. Switch them from the window
-  or the tray menu.
+- Profiles live in `%APPDATA%\Reprise\profiles`. Switch them from the window,
+  the tray menu or a button: the Core's two buttons step to the previous and
+  next profile unless a profile gives them another job.
+- Each profile can carry a logo, picked in the profile menu.
 - **Follow apps** (Settings): list program names on a profile, such as
   `Cubase*` or `Dorico5.exe`, and it comes up when that program is in front.
 - **Cubase:** "Install script for Cubase" writes a MIDI Remote script to
   `Documents\Steinberg\Cubase\MIDI Remote\Driver Scripts\Local\contenu\reprise`.
-- The Core's display shows the profile, the active layer and the labels.
+- The Core's display shows the profile's logo, its name and the labels.
 - Settings also hold the MIDI port name, display rotation and start with
   Windows.
 - `reprise-app --demo` runs against a pretend controller, to try the window
@@ -101,7 +102,7 @@ hold the Core's serial port.
 ```
 reprise info                      firmware version and attached modules
 reprise monitor                   print what the controls report
-reprise run                       run the built-in expression profile
+reprise run                       run the built-in Cubase profile
 reprise run --profile my.json     run your own profile
 reprise run -v                    also print what is sent
 reprise check my.json             check a profile for mistakes
@@ -114,18 +115,17 @@ reprise midi-listen "Monogram MIDI"   print what arrives on a MIDI input
 On the Core route the Core keeps its programming after `reprise run` stops, so
 the faders go on sending until it is reprogrammed.
 
-The built-in profile is for riding expression with three faders:
+The built-in profile, "Cubase", is for riding expression with three faders:
 
 | Control | Sends |
 |---|---|
 | Fader 1 | CC 1 (dynamics) |
 | Fader 2 | CC 11 (expression) |
-| Fader 3 | CC 21 (vibrato); CC 7 (volume) while the `volume` layer is on |
-| Core button 1 | Switches the `volume` layer on and off |
+| Fader 3 | CC 21 (vibrato) |
 
 ## Profiles
 
-Profiles are JSON. See [profiles/expression.json](profiles/expression.json)
+Profiles are JSON. See [profiles/cubase.json](profiles/cubase.json)
 for a plain one and
 [profiles/expression-shaped.json](profiles/expression-shaped.json) for one
 that shapes values.
@@ -160,11 +160,10 @@ that shapes values.
 - Output types: `cc`, `channel_pressure`, `pitch_bend`. Each takes `min`,
   `max`, `curve` (`"linear"`, `{"gamma": n}` or `{"points": [[x, y], ...]}`)
   and `invert`. `cc` also takes `bits: 14`.
-- Button actions: `toggle_layer`, `hold_layer`, `cc`, `note`,
-  `program_change`.
-- `layers` on a control replaces its assignment while that layer is active.
-  With `pickup` (on by default) a fader that changed function waits until it
-  passes the value it last sent, so nothing jumps.
+- Button actions: `next_profile`, `previous_profile`, `profile` (with the
+  `file` to go to), `cc`, `note`, `program_change`.
+- `logo` is a small square picture: `size` and base64 `rgba` bytes. The window
+  writes it; older files with `layers` still load, and the layers are dropped.
 
 A fader reports 256 positions. A 14-bit output therefore has twice the steps of
 a normal controller, not more.

@@ -23,21 +23,23 @@ pub struct Screen {
     pub subtitle: String,
     /// Control labels, each with its LED colour.
     pub lines: Vec<(String, Option<Rgb>)>,
+    /// The profile's picture: its size each way and its RGBA bytes.
+    pub logo: Option<(usize, Vec<u8>)>,
 }
 
 impl Screen {
-    /// The profile name, the active layer and the labelled controls.
-    pub fn for_profile(profile: &Profile, layer: Option<&str>) -> Self {
+    /// The profile's picture and name, and the labelled controls.
+    pub fn for_profile(profile: &Profile) -> Self {
         let mut lines = Vec::new();
         for module in &profile.modules {
             for name in module_kind(&module.kind).control_names() {
                 let Some(binding) = module.controls.get(*name) else {
                     continue;
                 };
-                let active = binding.active(layer);
-                let Some(label) = active.label else { continue };
-                let color = active
+                let Some(label) = binding.label.as_deref() else { continue };
+                let color = binding
                     .color
+                    .as_deref()
                     .or(module.color.as_deref())
                     .and_then(|c| parse_color(c).ok())
                     .map(|v| ((v & 0xFF) as u8, (v >> 8 & 0xFF) as u8, (v >> 16 & 0xFF) as u8));
@@ -46,14 +48,15 @@ impl Screen {
         }
         Screen {
             title: profile.name.clone(),
-            subtitle: layer.map_or_else(|| "base".to_owned(), str::to_owned),
+            subtitle: String::new(),
             lines,
+            logo: profile.logo.as_ref().and_then(|l| Some((l.size as usize, l.pixels().ok()?))),
         }
     }
 
     /// A blank screen.
     pub fn blank() -> Self {
-        Screen { title: String::new(), subtitle: String::new(), lines: Vec::new() }
+        Screen { title: String::new(), subtitle: String::new(), lines: Vec::new(), logo: None }
     }
 }
 
@@ -98,6 +101,18 @@ impl Canvas {
     fn text(&mut self, x: usize, y: usize, text: &str, scale: usize, c: Rgb) {
         for (i, ch) in text.chars().enumerate() {
             self.glyph(x + i * 8 * scale, y, ch, scale, c);
+        }
+    }
+
+    /// Draws a square RGBA picture scaled to `side` pixels, over black.
+    fn picture(&mut self, x: usize, y: usize, side: usize, size: usize, rgba: &[u8]) {
+        for dy in 0..side {
+            for dx in 0..side {
+                let i = ((dy * size / side) * size + dx * size / side) * 4;
+                let Some(px) = rgba.get(i..i + 4) else { continue };
+                let mix = |c: u8| (c as u16 * px[3] as u16 / 255) as u8;
+                self.set(x + dx, y + dy, (mix(px[0]), mix(px[1]), mix(px[2])));
+            }
         }
     }
 
@@ -149,6 +164,11 @@ fn truncate(text: &str, width: usize) -> String {
 pub fn render(screen: &Screen, rotate: u16) -> Vec<u8> {
     let mut canvas = Canvas::new();
     let mut y = 10;
+    if let Some((size, rgba)) = &screen.logo {
+        let side = 112;
+        canvas.picture((DISPLAY_SIZE - side) / 2, y, side, *size, rgba);
+        y += side + 10;
+    }
     // Title: up to two lines, 24 px characters (10 per line).
     for line in wrap(&screen.title, 10).into_iter().take(2) {
         canvas.centred(y, &line, 3, WHITE);
@@ -214,7 +234,7 @@ mod tests {
 
     #[test]
     fn image_is_sixty_blocks_of_four_rows() {
-        let image = render(&Screen::for_profile(&Profile::builtin(), None), 0);
+        let image = render(&Screen::for_profile(&Profile::builtin()), 0);
         assert_eq!(image.len(), 240 * 240 * 2);
         let msgs = messages(&image, true);
         assert_eq!(msgs.len(), 62);
@@ -229,19 +249,19 @@ mod tests {
     }
 
     #[test]
-    fn screen_lists_labels_of_the_active_layer() {
+    fn screen_shows_the_logo_and_the_labels() {
         let p = Profile::builtin();
-        let base = Screen::for_profile(&p, None);
-        assert_eq!(base.title, "Expression");
-        assert!(base.lines.iter().any(|(l, c)| l == "Vibrato" && *c == Some((0, 0xd2, 0x7a))));
-        let volume = Screen::for_profile(&p, Some("volume"));
-        assert_eq!(volume.subtitle, "volume");
-        assert!(volume.lines.iter().any(|(l, _)| l == "Volume"));
+        let screen = Screen::for_profile(&p);
+        assert_eq!(screen.title, "Cubase");
+        assert!(screen.lines.iter().any(|(l, c)| l == "Vibrato" && *c == Some((0, 0xd2, 0x7a))));
+        assert!(screen.logo.is_some());
+        let plain = Screen { logo: None, ..screen.clone() };
+        assert_ne!(render(&screen, 0), render(&plain, 0));
     }
 
     #[test]
     fn rotation_keeps_the_image_size_and_moves_pixels() {
-        let s = Screen { title: "A".into(), subtitle: String::new(), lines: vec![] };
+        let s = Screen { title: "A".into(), subtitle: String::new(), lines: vec![], logo: None };
         let a = render(&s, 0);
         let b = render(&s, 180);
         assert_eq!(a.len(), b.len());

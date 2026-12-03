@@ -111,11 +111,6 @@ struct FileArg {
     file: String,
 }
 
-#[derive(Deserialize)]
-struct LayerArg {
-    layer: Option<String>,
-}
-
 fn route(app: &App, method: Method, url: &str, body: &str) -> Result<Reply> {
     let path = url.split('?').next().unwrap_or(url);
     let parts: Vec<&str> = path.trim_matches('/').split('/').collect();
@@ -164,11 +159,6 @@ fn route(app: &App, method: Method, url: &str, body: &str) -> Result<Reply> {
             settings.active = Some(file.clone());
             store.save_settings(&settings)?;
             app.runtime.send(Command::Apply { file, profile });
-            Reply::json(json!({ "ok": true }))
-        }
-        (Method::Post, ["api", "layer"]) => {
-            let LayerArg { layer } = serde_json::from_str(body)?;
-            app.runtime.send(Command::SetLayer(layer));
             Reply::json(json!({ "ok": true }))
         }
         (Method::Put, ["api", "settings"]) => {

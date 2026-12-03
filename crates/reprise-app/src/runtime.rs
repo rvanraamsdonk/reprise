@@ -11,7 +11,7 @@ use reprise_core::device::{Device, DeviceEvent};
 
 use crate::demo::{Demo, Link};
 use reprise_core::display::{self, Screen};
-use reprise_core::engine::{describe_midi, Engine, EngineEvent};
+use reprise_core::engine::{describe_midi, Engine, EngineEvent, ProfileTarget};
 use reprise_core::layout::Layout;
 use reprise_core::midi::{self, MidiSink};
 use reprise_core::profile::{Profile, Route};
@@ -35,7 +35,6 @@ pub enum Command {
         file: String,
         profile: Profile,
     },
-    SetLayer(Option<String>),
     Settings(Settings),
     /// The profile list on disk changed.
     ProfilesChanged,
@@ -81,8 +80,6 @@ pub struct Live {
     pub firmware: Option<String>,
     pub modules: Vec<ModuleInfo>,
     pub controls: Vec<ControlInfo>,
-    pub layer: Option<String>,
-    pub layers: Vec<String>,
     /// "core" or "computer".
     pub route: String,
     pub active: String,
@@ -279,11 +276,6 @@ impl Runtime {
                 }
                 self.schedule_display(DISPLAY_SETTLE);
             }
-            Command::SetLayer(layer) => {
-                let mut out = Vec::new();
-                self.engine.set_layer(layer, &mut out);
-                self.dispatch(out);
-            }
             Command::Settings(settings) => {
                 let port_changed = settings.midi_port != self.settings.midi_port;
                 self.settings = settings;
@@ -321,8 +313,36 @@ impl Runtime {
                     }
                 }
                 EngineEvent::Device(message) => self.device.send(message),
-                EngineEvent::LayerChanged(_) => self.schedule_display(DISPLAY_SETTLE),
+                EngineEvent::SwitchProfile(target) => self.switch_profile(target),
             }
+        }
+    }
+
+    /// Brings up the profile a button asked for and remembers it.
+    fn switch_profile(&mut self, target: ProfileTarget) {
+        let list = self.store.list();
+        let here = list.iter().position(|e| e.file == self.file);
+        let file = match target {
+            ProfileTarget::File(file) => file,
+            _ if list.len() < 2 => return,
+            ProfileTarget::Next => list[here.map_or(0, |i| (i + 1) % list.len())].file.clone(),
+            ProfileTarget::Previous => {
+                list[here.map_or(0, |i| (i + list.len() - 1) % list.len())].file.clone()
+            }
+        };
+        if file == self.file {
+            return;
+        }
+        match self.store.load(&file) {
+            Ok(profile) => {
+                let mut settings = self.store.settings();
+                settings.active = Some(file.clone());
+                if let Err(e) = self.store.save_settings(&settings) {
+                    self.error(format!("{e:#}"));
+                }
+                self.command(Command::Apply { file, profile });
+            }
+            Err(e) => self.error(format!("{e:#}")),
         }
     }
 
@@ -394,7 +414,7 @@ impl Runtime {
         let screen = if self.settings.display.as_deref() == Some("off") {
             Screen::blank()
         } else {
-            Screen::for_profile(self.engine.profile(), self.engine.layer())
+            Screen::for_profile(self.engine.profile())
         };
         let image = display::render(&screen, self.settings.display_rotate);
         self.device.send_batch(display::messages(&image, !self.display_drawn));
@@ -438,8 +458,6 @@ impl Runtime {
             firmware: self.firmware.clone(),
             modules,
             controls,
-            layer: engine.layer().map(str::to_owned),
-            layers: engine.profile().layer_names(),
             route: route.into(),
             active: self.file.clone(),
             profile_name: engine.profile().name.clone(),

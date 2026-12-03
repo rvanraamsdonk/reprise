@@ -10,7 +10,7 @@
   --room:#0c0e14; --chrome:#151821; --chrome-2:#1d212c; --well:#0b0d12; --line:#2b3040;
   --text:#eceef3; --mute:#9aa0b0;
   --sel:#ffffff;            /* selection is white: it never collides with an LED colour */
-  --layer:#ff9a3c;          /* amber means one thing only: a layer is on */
+  --warn:#ff9a3c;
   --ok:#3fd08a; --bad:#ff7070;
   --desk-a:#232c5c; --desk-b:#111532;
   --alu-hi:#f5f6f7; --alu-lo:#aeb2b8; --etch:#3f444d;
@@ -38,7 +38,8 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--text)}
 .logo i::before{content:"";position:absolute;left:6px;top:11px;width:10px;height:5px;border-radius:2px;background:#16181c;z-index:1}
 .sep{width:1px;height:26px;background:var(--line)}
 .prof{display:flex;align-items:center;gap:10px;height:40px;padding:0 12px 0 14px;border-radius:9px;background:var(--chrome-2);border:1px solid var(--line);font-weight:600;font-size:15px;max-width:340px}
-.prof span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.prof img{width:24px;height:24px;border-radius:5px;margin-left:-4px;flex:none}
+.prof span:first-of-type{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .prof.open{border-color:var(--sel);box-shadow:0 0 0 3px rgba(255,255,255,.12)}
 .chev{width:8px;height:8px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(45deg) translateY(-3px);flex:none}
 .saved{display:flex;align-items:center;gap:7px;color:var(--mute);font-size:13px;white-space:nowrap}
@@ -47,7 +48,7 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--text)}
 .status{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:13px;white-space:nowrap}
 .status .d{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px var(--ok)}
 .status.bad{color:var(--text)} .status.bad .d{background:var(--bad);box-shadow:0 0 8px var(--bad)}
-.status.wait .d{background:var(--layer);box-shadow:0 0 8px var(--layer)}
+.status.wait .d{background:var(--warn);box-shadow:0 0 8px var(--warn)}
 .iconbtn{width:40px;height:40px;border-radius:8px;display:grid;place-items:center;color:var(--mute);flex:none}
 .iconbtn:hover{background:var(--chrome-2);color:var(--text)}
 .iconbtn:disabled{opacity:.35;cursor:default;background:none}
@@ -57,16 +58,7 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--text)}
 .body{flex:1;display:flex;min-height:0;position:relative}
 .desk{flex:1;min-width:0;position:relative;background:radial-gradient(120% 90% at 50% 40%,var(--desk-a),var(--desk-b));display:flex;align-items:center;justify-content:center;overflow:hidden}
 .desk::after{content:"";position:absolute;inset:0;background:radial-gradient(70% 60% at 50% 45%,transparent 50%,rgba(0,0,0,.35));pointer-events:none}
-.desk.layer-on{box-shadow:inset 0 0 0 3px var(--layer)}
 .hint{position:absolute;bottom:58px;left:50%;transform:translateX(-50%);color:rgba(236,238,243,.8);font-size:13.5px;white-space:nowrap;z-index:2;pointer-events:none}
-.layerbar{position:absolute;top:16px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:4px;padding:4px;border-radius:11px;background:rgba(10,12,22,.66);border:1px solid rgba(255,255,255,.1);z-index:3;white-space:nowrap}
-.layerbar span{font-size:12px;color:var(--mute);padding:0 8px 0 10px;text-transform:uppercase;letter-spacing:.1em}
-.layerbar button{padding:8px 16px;border-radius:8px;font-size:13.5px;font-weight:500}
-.layerbar button:hover{background:rgba(255,255,255,.08)}
-.layerbar button.on{background:var(--alu-hi);color:#14161b;font-weight:600}
-.layerbar button.on.lay{background:var(--layer);color:#1a1205}
-.layerbar button.add{color:var(--mute)}
-.layernote{position:absolute;top:66px;left:50%;transform:translateX(-50%);font-size:13px;color:var(--layer);z-index:3;white-space:nowrap}
 .foot{position:absolute;left:0;right:0;bottom:0;height:40px;display:flex;align-items:center;gap:12px;padding:0 16px;font-size:12.5px;color:var(--mute);background:linear-gradient(transparent,rgba(5,6,12,.6));z-index:2}
 .pulse{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:12px;color:#cfe3d8;overflow:hidden;white-space:nowrap}
 .pulse i{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px var(--ok);flex:none}
@@ -102,8 +94,6 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--text)}
 .hit{position:absolute;border-radius:calc(var(--u)*.06);cursor:pointer}
 .hit:hover{background:rgba(255,255,255,.22)}
 .hit.sel{background:rgba(255,255,255,.34);box-shadow:0 0 0 3px var(--sel),0 0 0 4px rgba(0,0,0,.28),0 0 26px rgba(255,255,255,.6)}
-.hit.dim{z-index:5;background:rgba(18,22,46,.5)}
-.hit.dim:hover{background:rgba(18,22,46,.35)}
 .slot{position:absolute;width:calc(var(--u)*.055);border-radius:99px;background:#121316;box-shadow:inset 0 2px 3px #000,0 1px 0 rgba(255,255,255,.7);transform:translateX(-50%)}
 .led{position:absolute;left:50%;bottom:3px;width:3px;transform:translateX(-50%);border-radius:2px;background:var(--c);box-shadow:0 0 6px var(--c),0 0 14px var(--c);opacity:.9}
 .cap{position:absolute;width:calc(var(--u)*.4);height:calc(var(--u)*.2);transform:translate(-50%,50%);border-radius:calc(var(--u)*.035);
@@ -123,7 +113,8 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--text)}
 .lcd{position:absolute;border-radius:calc(var(--u)*.035);background:#06070a;box-shadow:inset 0 0 0 1px #2b2d33,inset 0 0 18px rgba(80,110,255,.08),0 1px 0 rgba(255,255,255,.7);
   color:#e9ecff;font-family:var(--mono);padding:calc(var(--u)*.06);display:flex;flex-direction:column;gap:calc(var(--u)*.02);overflow:hidden}
 .lcd .n{font-size:calc(var(--u)*.075);font-weight:500;line-height:1.15}
-.lcd .l{font-size:calc(var(--u)*.06);color:var(--layer);text-transform:uppercase;letter-spacing:.08em}
+.lcd img{width:42%;aspect-ratio:1;align-self:center;image-rendering:auto}
+.lcd.logo .n{text-align:center}
 .lcd .r{font-size:calc(var(--u)*.052);color:#aab2d4;display:flex;justify-content:space-between;gap:4px;white-space:nowrap}
 .lcd .r span:first-child{overflow:hidden;text-overflow:ellipsis}
 .lcd .r i{width:7px;height:7px;border-radius:2px;background:var(--c);display:inline-block;margin-right:4px}
@@ -182,9 +173,6 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--text)}
 .also .x:hover{color:var(--text);background:var(--well)}
 .addlink{color:var(--text);font-size:13.5px;font-weight:600;text-decoration:underline;text-underline-offset:3px;text-decoration-color:rgba(255,255,255,.35);align-self:flex-start}
 .addlink.danger{color:var(--bad);text-decoration-color:rgba(255,112,112,.4)}
-.more{display:flex;justify-content:space-between;align-items:center;color:var(--mute);font-size:13.5px;border-top:1px solid var(--line);padding-top:12px;width:100%}
-.more::after{content:"";width:7px;height:7px;border-right:1.6px solid var(--mute);border-bottom:1.6px solid var(--mute);transform:rotate(-45deg);flex:none}
-.more.open::after{transform:rotate(45deg)}
 .opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .opt{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--chrome-2);display:flex;flex-direction:column;gap:2px}
 .opt:hover{border-color:#4a5168}
@@ -193,11 +181,10 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--text)}
 .opt.on{border-color:var(--text);background:#262b38}
 .diff{display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;font-size:13.5px;flex:none}
 .diff button{flex:1;text-align:center;padding:10px 0;color:var(--mute)}
-.diff button.on{background:var(--layer);color:#1a1205;font-weight:600}
-.diff.plain button.on{background:var(--alu-hi);color:#14161b}
+.diff button.on{background:var(--alu-hi);color:#14161b;font-weight:600}
 .note{font-size:13px;color:var(--mute);line-height:1.45}
 .note b{color:var(--text);font-weight:600}
-.note.warn{color:var(--layer)}
+.note.warn{color:var(--warn)}
 
 /* ================= menu, drawers, dialog ================= */
 .scrim{position:absolute;inset:0;background:rgba(4,5,10,.45);z-index:5;display:none}
@@ -240,6 +227,12 @@ dialog label{display:flex;flex-direction:column;gap:5px;font-size:13px;color:var
 dialog label.chk{flex-direction:row;align-items:center;gap:10px;color:var(--text);font-size:14px}
 dialog input[type=text]{user-select:text}
 dialog .btns{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
+.icons{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.icons button{aspect-ratio:1;border:1px solid var(--line);border-radius:10px;background:var(--well);display:grid;place-items:center}
+.icons button:hover{border-color:#4a5168}
+.icons button.on{border-color:var(--text);background:#262b38}
+.icons img,.icons svg{width:62%;height:62%}
+.mi img{width:20px;height:20px;border-radius:4px;flex:none}
 .toast{position:fixed;left:50%;bottom:56px;transform:translateX(-50%);z-index:20;background:#2a1414;border:1px solid var(--bad);color:#ffd9d9;padding:10px 16px;border-radius:10px;font-size:13.5px;display:none;max-width:80%;box-shadow:0 12px 30px rgba(0,0,0,.5)}
 .toast.info{background:#12241b;border-color:var(--ok);color:#d9ffe9}
 </style>
@@ -247,7 +240,7 @@ dialog .btns{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
 <body>
 <div class="bar">
   <div class="logo"><i></i>Reprise</div><div class="sep"></div>
-  <button class="prof" id="profBtn" title="Profiles"><span id="profName">…</span><span class="chev"></span></button>
+  <button class="prof" id="profBtn" title="Profiles"><img id="profLogo" alt="" hidden><span id="profName">…</span><span class="chev"></span></button>
   <div class="saved ok" id="saved">Saved</div>
   <button class="iconbtn" id="undoBtn" title="Undo (Ctrl+Z)" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5L4 10l5 5"/><path d="M4 10h11a5 5 0 0 1 0 10h-3"/></svg></button>
   <button class="iconbtn" id="redoBtn" title="Redo (Ctrl+Y)" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l5 5-5 5"/><path d="M20 10H9a5 5 0 0 0 0 10h3"/></svg></button>
@@ -257,8 +250,6 @@ dialog .btns{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
 </div>
 <div class="body">
   <div class="desk" id="desk">
-    <div class="layerbar" id="layerbar" hidden></div>
-    <div class="layernote" id="layernote" hidden></div>
     <div class="banner" id="banner" hidden></div>
     <div class="rig" id="rig"></div>
     <div class="hint" id="hint">Click a control, or move it on your desk, to set what it does.</div>
@@ -324,9 +315,7 @@ const SWATCH=["#ff6a00","#ffcc00","#00d27a","#00a2ff","#8a6bff","#ff4f9a","#ffff
 /* ---------- state ---------- */
 let profiles=[],settings={},home="",file=null,profile=null,live=null;
 let sel=null;            // {key:"slider3x:0", c:"slider1"}; c null means the module itself
-let viewLayer=null, liveLayer;
-let pendingLayers=[];
-let outIdx=0, moreOpen=false, lightOpen=false;
+let outIdx=0, lightOpen=false;
 let hist=[],hpos=-1,histTimer=null,saveTimer=null,saving=false,dirty=false;
 let upd={},lcdUpd=[],panelLive=null,structKey="",touchMute=0;
 let actLog=[],lastVals={},overlay=null;
@@ -334,9 +323,7 @@ let actLog=[],lastVals={},overlay=null;
 const pmod=(kind,index)=>profile.modules.find(m=>m.type===kind&&(m.index||0)===index);
 function ctx(key,c){
   const[kind,i]=key.split(":"); const pm=pmod(kind,+i);
-  const b=pm&&pm.controls&&pm.controls[c]||null;
-  const lay=viewLayer&&b&&b.layers&&b.layers[viewLayer]||null;
-  return{kind,index:+i,pm,b,lay,a:lay||b||{}};
+  return{kind,index:+i,pm,b:pm&&pm.controls&&pm.controls[c]||null};
 }
 function ensure(key,c){
   const[kind,i]=key.split(":"); let pm=pmod(kind,+i);
@@ -344,22 +331,12 @@ function ensure(key,c){
   pm.controls=pm.controls||{};
   return pm.controls[c]=pm.controls[c]||{};
 }
-/* the assignment being edited: the layer's own when one is on, else the normal one */
-function target(key,c){const b=ensure(key,c);return viewLayer&&b.layers&&b.layers[viewLayer]||b}
+/* the Core's two buttons step through the profiles unless told otherwise */
+const coreDefault=(kind,c)=>kind==="core"?{type:c==="button1"?"previous_profile":"next_profile"}:null;
 function view(key,c){
-  const x=ctx(key,c),b=x.b||{},a=x.lay;
-  return{label:(a&&a.label)||b.label||"",color:(a&&a.color)||b.color||(x.pm&&x.pm.color)||null,
-    outputs:(a?a.outputs:b.outputs)||[],action:(a?a.action:b.action)||null,differs:!!a};
+  const x=ctx(key,c),b=x.b||{};
+  return{label:b.label||"",color:b.color||(x.pm&&x.pm.color)||null,outputs:b.outputs||[],action:b.action||coreDefault(x.kind,c)};
 }
-function profileLayers(){
-  const s=new Set();
-  for(const m of profile.modules) for(const c of Object.values(m.controls||{})){
-    for(const[l,a]of Object.entries(c.layers||{})){s.add(l);if(a.action&&a.action.layer)s.add(a.action.layer)}
-    if(c.action&&c.action.layer) s.add(c.action.layer);
-  }
-  return[...s];
-}
-function allLayers(){return[...new Set([...profileLayers(),...((live&&live.layers)||[]),...pendingLayers])].sort()}
 function outDesc(outs){
   if(!outs.length) return "";
   if(outs.every(o=>o.type==="cc")) return "CC "+outs.map(o=>o.cc).join("+");
@@ -367,7 +344,8 @@ function outDesc(outs){
 }
 function actDesc(a){
   if(!a) return "";
-  return{toggle_layer:"Layer "+a.layer,hold_layer:"Hold "+a.layer,cc:"CC "+a.cc,note:"Note "+a.note,program_change:"Program "+a.program}[a.type]||"";
+  if(a.type==="profile"){const p=profiles.find(p=>p.file===a.file);return "Go to "+(p?p.name:"a missing profile")}
+  return{next_profile:"Next profile",previous_profile:"Previous profile",cc:"CC "+a.cc,note:"Note "+a.note,program_change:"Program "+a.program}[a.type]||"";
 }
 function liveOf(key,c){
   if(!live) return null;
@@ -399,9 +377,13 @@ async function save(){
   finally{saving=false}
 }
 /* every edit ends here; `panel` also redraws the panel (leave it out while typing in it) */
+function showName(){
+  $("#profName").textContent=profile.name;
+  const i=$("#profLogo"),u=logoUrl(profile.logo);i.hidden=!u;if(u)i.src=u;
+}
 function commit(panel){
   saveSoon();clearTimeout(histTimer);histTimer=setTimeout(snap,500);updUndo();
-  $("#profName").textContent=profile.name;
+  showName();
   if(panel) renderPanel();
   renderDesk();
 }
@@ -410,7 +392,7 @@ function travel(d){
   const n=hpos+d; if(n<0||n>=hist.length) return;
   hpos=n;profile=JSON.parse(hist[hpos]);saveSoon();updUndo();
   if(sel&&!KINDS[sel.key.split(":")[0]]) sel=null;
-  $("#profName").textContent=profile.name;renderPanel();renderDesk();
+  showName();renderPanel();renderDesk();
 }
 
 /* ---------- profiles ---------- */
@@ -419,8 +401,8 @@ async function openProfile(f){
   await save();
   file=f;profile=await api("GET","/api/profiles/"+encodeURIComponent(f));
   hist=[JSON.stringify(profile)];hpos=0;clearTimeout(histTimer);histTimer=null;updUndo();
-  sel=null;pendingLayers=[];outIdx=0;moreOpen=false;lightOpen=false;setSaved("ok");
-  $("#profName").textContent=profile.name;
+  sel=null;outIdx=0;lightOpen=false;setSaved("ok");
+  showName();
   renderPanel();renderDesk();
 }
 async function activate(f){
@@ -456,8 +438,8 @@ function spotInfo(m,spot){
   const main=picked||vs.find(v=>v.outputs.length||v.action)||vs[0];
   const c0=cs[vs.indexOf(main)];
   const set=!!(main.outputs.length||main.action);
-  return{c:c0,name:main.label||(set?controlName(m.kind,c0):"Not set"),set,desc:isButton(c0)?actDesc(main.action):outDesc(main.outputs),
-    color:main.color,dim:!!viewLayer&&!vs.some(v=>v.differs),sel:!!sel&&sel.key===m.key&&!!sel.c&&spotOf(sel.c)===spot};
+  return{c:c0,name:main.label||(set?(isButton(c0)?actDesc(main.action):controlName(m.kind,c0)):"Not set"),set,desc:isButton(c0)?actDesc(main.action):outDesc(main.outputs),
+    color:main.color,sel:!!sel&&sel.key===m.key&&!!sel.c&&spotOf(sel.c)===spot};
 }
 function valText(info,ci){
   if(!info.set) return "";
@@ -471,7 +453,7 @@ function drawModule(m,u,gap){
     style:`left:${m.x*(u+gap)}px;top:${m.y*(u+gap)}px;width:${W}px;height:${H}px`,onclick:()=>select(m.key,null)});
   const p=h("div",{class:"plate"});el.append(p);
   const pw=W-u*.12,ph=H-u*.12;
-  const hit=(x,y,w,hh,info,c)=>h("div",{class:"hit"+(info.sel?" sel":info.dim?" dim":""),style:`left:${x}px;top:${y}px;width:${w}px;height:${hh}px`,
+  const hit=(x,y,w,hh,info,c)=>h("div",{class:"hit"+(info.sel?" sel":""),style:`left:${x}px;top:${y}px;width:${w}px;height:${hh}px`,
     onclick:e=>{e.stopPropagation();select(m.key,c)}});
   const reg=(c,fn)=>{if(m.attached)upd[m.id+"/"+c]=fn;const ci=liveOf(m.key,c);if(ci)fn(ci)};
   const names=CONTROLS[m.kind];
@@ -489,9 +471,10 @@ function drawModule(m,u,gap){
     });
   }
   if(m.kind==="core"){
-    const lcdH=ph*.46,lcd=h("div",{class:"lcd"+(settings.display==="off"?" off":""),style:`left:${pw*.08}px;top:${ph*.04}px;width:${pw*.84}px;height:${lcdH}px`},
-      h("div",{class:"n"},profile.name),h("div",{class:"l"},viewLayer||"Base"));
-    for(const r of lcdRows()){
+    const lu=logoUrl(profile.logo);
+    const lcdH=ph*.46,lcd=h("div",{class:"lcd"+(settings.display==="off"?" off":"")+(lu?" logo":""),style:`left:${pw*.08}px;top:${ph*.04}px;width:${pw*.84}px;height:${lcdH}px`},
+      lu?h("img",{src:lu,alt:""}):null,h("div",{class:"n"},profile.name));
+    for(const r of lcdRows().slice(0,lu?2:4)){
       const val=h("span",{});lcd.append(h("div",{class:"r",style:`--c:${r.color||"#8b909a"}`},h("span",{},h("i"),r.name),val));
       lcdUpd.push(()=>{const ci=liveOf(r.key,r.c);val.textContent=ci&&ci.values.length?ci.values[0]:""});
     }
@@ -543,7 +526,7 @@ function lcdRows(){
   for(const m of profile.modules) for(const c of CONTROLS[m.type]||[]){
     if(isButton(c)) continue;
     const key=m.type+":"+(m.index||0),v=view(key,c);
-    if(v.outputs.length&&rows.length<3) rows.push({key,c,name:v.label||controlName(m.type,c),color:v.color});
+    if(v.outputs.length&&rows.length<4) rows.push({key,c,name:v.label||controlName(m.type,c),color:v.color});
   }
   return rows;
 }
@@ -557,16 +540,6 @@ function renderDesk(){
   rig.style.cssText=`--u:${u}px;--lab:${u>=170?12.5:11}px;width:${cols*u+(cols-1)*gap}px;height:${rows*u+(rows-1)*gap}px`;
   rig.replaceChildren(...mods.map(m=>drawModule(m,u,gap)));
   for(const f of lcdUpd) f();
-  // layers
-  const names=allLayers(),bar=$("#layerbar"),note=$("#layernote");
-  bar.hidden=!names.length&&!viewLayer;
-  bar.replaceChildren(h("span",{},"Layer"),
-    h("button",{class:viewLayer?"":"on",onclick:()=>setLayer(null)},"Base"),
-    ...[...new Set([...names,...(viewLayer?[viewLayer]:[])])].map(n=>h("button",{class:"lay"+(n===viewLayer?" on":""),onclick:()=>setLayer(n)},n)),
-    h("button",{class:"add",title:"New layer",onclick:newLayer},"+"));
-  desk.classList.toggle("layer-on",!!viewLayer);
-  note.hidden=!viewLayer;
-  note.textContent=viewLayer?`Layer ${viewLayer} is on, here and on the controller. Changes apply to this layer.`:"";
   $("#hint").hidden=!!sel;
   renderBanner();
 }
@@ -581,30 +554,15 @@ function renderBanner(){
     cls="bad";txt="MIDI port problem";b.hidden=false;
     b.replaceChildren(h("div",{},"MIDI is not going out.",h("small",{},live.midi_error)),h("button",{class:"act",onclick:openSettings},"Settings"));
   }
-  if(!b.hidden&&!$("#layerbar").hidden) b.style.top="62px"; else b.style.top="";
-  if(!b.hidden) $("#layernote").hidden=true;
   st.className="status"+(cls?" "+cls:"");st.lastChild.textContent=txt;
   st.title=live&&live.connection==="connected"?`${live.port||""}${live.firmware?" · firmware "+live.firmware:""}`:"";
 }
 function select(key,c){
   if(c==="ring"&&sel&&sel.key===key&&sel.c) c=sel.c;
-  sel={key,c};outIdx=0;lightOpen=false;moreOpen=false;
+  sel={key,c};outIdx=0;lightOpen=false;
   renderPanel();renderDesk();
 }
 function closePanel(){sel=null;lightOpen=false;touchMute=Date.now()+1500;renderPanel();renderDesk()}
-function setLayer(n){
-  viewLayer=n||null;liveLayer=viewLayer;
-  api("POST","/api/layer",{layer:viewLayer}).catch(e=>toast(e.message));
-  outIdx=0;renderPanel();renderDesk();
-}
-async function newLayer(){
-  const r=await ask({title:"New layer",text:"A layer gives controls a second job. Name it, pick it in the bar, then change the controls that should differ. A button can switch it on.",
-    fields:[{key:"name",label:"Name",value:"",ph:"Volume"}],ok:"Create"});
-  const n=r&&r.name.trim(); if(!n) return null;
-  if(!pendingLayers.includes(n)) pendingLayers.push(n);
-  setLayer(n);return n;
-}
-
 /* ---------- live values ---------- */
 function updateLive(){
   if(!live||!profile) return;
@@ -646,9 +604,7 @@ async function poll(){
     const s=await api("GET","/api/state"),prev=live;live=s;
     if(file&&s.active&&s.active!==file&&!poll.busy){poll.busy=true;try{await loadProfiles();await openProfile(s.active)}finally{poll.busy=false}}
     let redraw=false;
-    const sl=s.layer||null;
-    if(sl!==liveLayer){liveLayer=sl;if(viewLayer!==sl){viewLayer=sl;outIdx=0;renderPanel()}redraw=true}
-    const key=JSON.stringify(s.modules)+"|"+s.connection+"|"+(s.midi_error||"")+"|"+(s.layers||[]).join();
+    const key=JSON.stringify(s.modules)+"|"+s.connection+"|"+(s.midi_error||"");
     if(key!==structKey){structKey=key;redraw=true}
     if(redraw&&profile) renderDesk();
     updateLive();touchSelect(prev);
@@ -715,7 +671,7 @@ function graph(o,w,hh,getPos,onEdit){
   }
   s.redraw=draw;s.pos=pos;draw();return s;
 }
-function usedCcs(){const u=new Set();for(const m of profile.modules)for(const c of Object.values(m.controls||{}))for(const o of[...(c.outputs||[]),...Object.values(c.layers||{}).flatMap(l=>l.outputs||[])])if(o.type==="cc")u.add(o.cc);return u}
+function usedCcs(){const u=new Set();for(const m of profile.modules)for(const c of Object.values(m.controls||{}))for(const o of c.outputs||[])if(o.type==="cc")u.add(o.cc);return u}
 function newOutput(type){
   if(type==="pitch_bend") return{type,min:-1,max:1,curve:"linear",invert:false};
   if(type==="channel_pressure") return{type,min:0,max:127,curve:"linear",invert:false};
@@ -744,44 +700,26 @@ function renderPanel(){
   p.classList.add("open");
   const{key,c}=sel,x=ctx(key,c||""),K=KINDS[x.kind],modName=K.n+(x.index?" "+(x.index+1):"");
   if(!c){p.replaceChildren(...modulePanel(key,x,modName));return}
-  const L=viewLayer,v=view(key,c),differs=!!x.lay,editable=!L||differs;
-  const t=()=>target(key,c);
-  const head=panelHead(`${modName} · ${controlName(x.kind,c)}${L?" · in layer "+L:""}`,(x.lay?x.lay.label:x.b&&x.b.label)||"",
-    L&&x.b&&x.b.label||controlName(x.kind,c),v.color,
-    editable?val=>{setField(t(),"label",val.trim());commit()}:null,
-    editable?col=>{setField(t(),"color",col);commit(true)}:null);
+  const v=view(key,c),b=x.b||{};
+  const head=panelHead(`${modName} · ${controlName(x.kind,c)}`,b.label||"",v.action&&isButton(c)&&!b.label?actDesc(v.action):controlName(x.kind,c),v.color,
+    val=>{setField(ensure(key,c),"label",val.trim());commit()},
+    col=>{setField(ensure(key,c),"color",col);commit(true)});
   const pb=h("div",{class:"pb"});
-  if(x.kind==="orbiter") pb.append(h("div",{class:"diff plain"},...[["ring","Ring"],["x","Tilt left-right"],["y","Tilt up-down"]].map(([k,n])=>h("button",{class:k===c?"on":"",onclick:()=>{sel={key,c:k};outIdx=0;renderPanel();renderDesk()}},n))));
-  if(L){
-    const base=x.b||{},bdesc=isButton(c)?actDesc(base.action):outDesc(base.outputs||[]);
-    pb.append(h("div",{class:"diff"},
-      h("button",{class:differs?"":"on",onclick:()=>{if(!differs)return;delete x.b.layers[L];if(!Object.keys(x.b.layers).length)delete x.b.layers;commit(true)}},"Same as Base"),
-      h("button",{class:differs?"on":"",onclick:()=>{if(differs)return;const b=ensure(key,c);b.layers=b.layers||{};
-        b.layers[L]=clone({outputs:b.outputs||[],...(b.action?{action:b.action}:{})});if(!b.layers[L].outputs.length)delete b.layers[L].outputs;
-        pendingLayers=pendingLayers.filter(n=>n!==L);commit(true)}},"Different in "+L)),
-      h("div",{class:"note"},"In Base this is ",h("b",{},base.label||controlName(x.kind,c)),bdesc?", "+bdesc+".":", not set."));
-    if(!differs){p.replaceChildren(head,pb);return}
-  }
-  if(isButton(c)) pb.append(...actionEditor(v.action,a=>{setField(t(),"action",a);commit(true)},()=>commit(),false));
+  if(x.kind==="orbiter") pb.append(h("div",{class:"diff"},...[["ring","Ring"],["x","Tilt left-right"],["y","Tilt up-down"]].map(([k,n])=>h("button",{class:k===c?"on":"",onclick:()=>{sel={key,c:k};outIdx=0;renderPanel();renderDesk()}},n))));
+  const setAct=cc=>a=>{const d=coreDefault(x.kind,cc);setField(ensure(key,cc),"action",a&&d&&a.type===d.type?null:a);commit(true)};
+  if(isButton(c)) pb.append(...actionEditor(v.action,setAct(c),()=>commit(),false,x.kind==="core"));
   else{
-    pb.append(...outputsEditor(key,c,v.outputs,t));
+    pb.append(...outputsEditor(key,c,v.outputs,()=>ensure(key,c)));
     if(c.startsWith("dial")){
-      if(!L){
-        const b=x.b||{},pct=Math.round((b.tick_size||1/128)*9600);
-        const lbl=h("span",{},`One full turn covers ${pct}% of the range`);
-        pb.append(h("div",{class:"lab"},"Turn"),
-          h("input",{type:"range",min:10,max:400,step:5,value:pct,title:"How far one turn goes",oninput:e=>{const n=+e.target.value;lbl.textContent=`One full turn covers ${n}% of the range`;setField(ensure(key,c),"tick_size",n===75?null:+(n/9600).toFixed(5));commit()}}),
-          h("div",{class:"ft"},lbl));
-      }
-      const pc=pressOf(c),pv=view(key,pc),px=ctx(key,pc);
-      pb.append(h("div",{class:"lab"},"When pushed"));
-      if(L&&!px.lay) pb.append(h("div",{class:"ft"},h("span",{},pv.action?actDesc(pv.action)+" (same as Base)":"Nothing (same as Base)"),h("span",{class:"grow"}),
-        h("button",{class:"addlink",onclick:()=>{const b=ensure(key,pc);b.layers=b.layers||{};b.layers[L]=b.action?{action:clone(b.action)}:{};commit(true)}},"Change in "+L)));
-      else pb.append(...actionEditor(pv.action,a=>{setField(target(key,pc),"action",a);commit(true)},()=>commit(),true));
+      const pct=Math.round((b.tick_size||1/128)*9600);
+      const lbl=h("span",{},`One full turn covers ${pct}% of the range`);
+      pb.append(h("div",{class:"lab"},"Turn"),
+        h("input",{type:"range",min:10,max:400,step:5,value:pct,title:"How far one turn goes",oninput:e=>{const n=+e.target.value;lbl.textContent=`One full turn covers ${n}% of the range`;setField(ensure(key,c),"tick_size",n===75?null:+(n/9600).toFixed(5));commit()}}),
+        h("div",{class:"ft"},lbl));
+      const pc=pressOf(c);
+      pb.append(h("div",{class:"lab"},"When pushed"),...actionEditor(view(key,pc).action,setAct(pc),()=>commit(),true,false));
     }
-    pb.append(...moreSection(key,c,x,v,t));
   }
-  if(isButton(c)) pb.append(...moreSection(key,c,x,v,t));
   p.replaceChildren(head,pb);
 }
 function modulePanel(key,x,modName){
@@ -813,10 +751,11 @@ function outputsEditor(key,c,outs,t){
   };
   outs.forEach((q,j)=>{if(j<i)out.push(also(q,j))});
   out.push(h("div",{class:"lab"},i===0?"Sends":"Also sends"));
+  let updFine=null;
   const hint=h("span",{class:"k"},o&&o.type==="cc"?ccName(o.cc):"");
   out.push(h("div",{class:"sendrow"},
     selIn(o?o.type:"none",[["cc","Controller"],["pitch_bend","Pitch bend"],["channel_pressure","Pressure"],["none","Nothing"]],setType),
-    o&&o.type==="cc"?numIn(o.cc,{cls:"num",min:0,max:127,title:"Controller number"},n=>{o.cc=n;if(n>=32&&o.bits===14)o.bits=7;hint.textContent=ccName(n);commit()}):null,hint));
+    o&&o.type==="cc"?numIn(o.cc,{cls:"num",min:0,max:127,title:"Controller number"},n=>{o.cc=n;if(n>=32&&o.bits===14)o.bits=7;hint.textContent=ccName(n);if(updFine)updFine();commit()}):null,hint));
   if(o){
     const[lo,hi,step]=span(o);
     const pre=h("div",{class:"pre"}),from=numIn(o.min,{min:lo,max:hi,step},n=>{o.min=n;g.redraw();sync(true)}),to=numIn(o.max,{min:lo,max:hi,step},n=>{o.max=n;g.redraw();sync(true)});
@@ -831,6 +770,12 @@ function outputsEditor(key,c,outs,t){
     pre.append(h("button",{title:"Reversed",html:`<svg viewBox="0 0 24 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 2L22 14"/></svg>`,onclick:()=>{o.invert=!o.invert;g.redraw();sync()}}));
     out.push(h("div",{class:"labrow"},h("div",{class:"lab"},"Response"),pre),g,
       h("div",{class:"ft"},"From",from,"to",to,h("span",{class:"grow"}),h("span",{},"or drag the dots")));
+    if(o.type==="cc"){
+      const fine=h("button",{class:"toggle",title:"Finer steps",onclick:()=>{if(o.cc>=32)return;o.bits=o.bits===14?7:14;updFine();commit()}}),why=h("span",{style:"color:var(--mute);font-size:12.5px"});
+      updFine=()=>{fine.classList.toggle("on",o.bits===14);fine.setAttribute("aria-pressed",String(o.bits===14));fine.style.opacity=o.cc>=32?.4:1;
+        why.textContent=o.cc>=32?"Only for controllers 0 to 31":o.bits===14?"256 steps instead of 128":"128 steps"};
+      updFine();out.push(h("div",{class:"row"},h("span",{},"Finer steps (14-bit) ",why),fine));
+    }
     panelLive=g.pos;
     const k=curveKind(o.curve);
     [...pre.children].forEach((b,n)=>b.classList.toggle("on",n===4?!!o.invert:n===0?k==="linear":n===3?k==="points":k==="gamma"&&(n===1?o.curve.gamma>1:o.curve.gamma<1)));
@@ -840,76 +785,33 @@ function outputsEditor(key,c,outs,t){
   if(outs.length>1) out.push(h("div",{class:"note"},"Sending several at once is done by the computer, on the “Reprise” MIDI port."));
   return out;
 }
-const ACTIONS=[["toggle_layer","Switch a layer","Press for on, again for off"],["hold_layer","Hold a layer","On while you hold it"],["cc","Send a controller","A pedal or a switch"],
-  ["note","Play a note","While you hold it"],["program_change","Change program","Sends a program number"],["none","Nothing","The button is ignored"]];
-function actionEditor(act,setAct,touch,compact){
+const ACTIONS=[["next_profile","Next profile","Steps to the next one in the list"],["previous_profile","Previous profile","Steps back one"],["profile","Go to a profile","Always the same one"],
+  ["cc","Send a controller","A pedal or a switch"],["note","Play a note","While you hold it"],["program_change","Change program","Sends a program number"],["none","Nothing","The button is ignored"]];
+function actionEditor(act,setAct,touch,compact,core){
   const type=act?act.type:"none",out=[];
-  const pick=async v=>{
+  const list=ACTIONS.filter(a=>!(core&&a[0]==="none")&&(a[0]!=="program_change"||type==="program_change"||compact));
+  const pick=v=>{
     if(v===type) return;
-    if(v==="toggle_layer"||v==="hold_layer"){
-      let layer=act&&act.layer||allLayers()[0];
-      if(!layer){layer=await askLayerName();if(!layer)return}
-      setAct({type:v,layer});
-    }else setAct({none:null,cc:{type:"cc",cc:64,on:127,off:0,mode:"momentary"},note:{type:"note",note:60,velocity:100},program_change:{type:"program_change",program:0}}[v]);
+    const other=profiles.find(p=>p.file!==file)||profiles[0];
+    setAct({none:null,next_profile:{type:v},previous_profile:{type:v},profile:{type:v,file:other.file},cc:{type:"cc",cc:64,on:127,off:0,mode:"momentary"},note:{type:"note",note:60,velocity:100},program_change:{type:"program_change",program:0}}[v]);
   };
-  if(compact) out.push(h("div",{class:"sendrow"},selIn(type,ACTIONS.map(a=>[a[0],a[1]]),pick,"grow")));
-  else out.push(h("div",{class:"lab"},"When pressed"),h("div",{class:"opts"},...ACTIONS.map(([v,n,s])=>h("button",{class:"opt"+(v===type?" on":""),onclick:()=>pick(v)},h("b",{},n),h("span",{},s)))));
+  if(compact) out.push(h("div",{class:"sendrow"},selIn(type,list.map(a=>[a[0],a[1]]),pick,"grow")));
+  else out.push(h("div",{class:"lab"},"When pressed"),h("div",{class:"opts"},...list.map(([v,n,s])=>h("button",{class:"opt"+(v===type?" on":""),onclick:()=>pick(v)},h("b",{},n),h("span",{},s)))));
   if(!act) return out;
   const set=(k,v)=>{setField(act,k,v);touch()};
-  if(type==="toggle_layer"||type==="hold_layer"){
-    const names=[...new Set([...allLayers(),act.layer])];
-    out.push(h("div",{class:"lab"},"Which layer"),
-      h("div",{class:"sendrow"},selIn(act.layer,names.map(n=>[n,n]),v=>{setAct({type,layer:v})},"grow"),
-        h("button",{class:"addlink",style:"white-space:nowrap;align-self:center",onclick:async()=>{const n=await askLayerName();if(n)setAct({type,layer:n})}},"+ New layer")),
-      h("div",{class:"note"},"Pick ",h("b",{},act.layer)," in the bar above the desk to choose what each control does while it is on."));
-  }
+  if(type==="next_profile"||type==="previous_profile")
+    out.push(h("div",{class:"note"},profiles.length<2?"There is only one profile so far. Make another one from the profile menu, top left.":"Goes through the profiles in the order of the profile menu: "+profiles.map(p=>p.file===file?profile.name:p.name).join(", ")+"."));
+  if(type==="profile") out.push(h("div",{class:"lab"},"Which profile"),
+    h("div",{class:"sendrow"},selIn(act.file,profiles.map(p=>[p.file,p.file===file?profile.name:p.name]),v=>setAct({type,file:v}),"grow")),
+    h("div",{class:"note"},"Give the other profile a button that comes back here, or use its Next and Previous buttons."));
   if(type==="cc") out.push(
     h("div",{class:"ft"},h("label",{},"Controller",numIn(act.cc,{min:0,max:127},v=>set("cc",v))),h("span",{},ccName(act.cc))),
     h("div",{class:"ft"},h("label",{},"Pressed",numIn(act.on??127,{min:0,max:127},v=>set("on",v))),h("label",{},"Released",numIn(act.off??0,{min:0,max:127},v=>set("off",v)))),
-    h("div",{class:"diff plain"},...[["momentary","While held"],["toggle","Press on, press off"]].map(([v,n])=>h("button",{class:(act.mode||"momentary")===v?"on":"",onclick:()=>{act.mode=v;setAct(act)}},n))));
+    h("div",{class:"diff"},...[["momentary","While held"],["toggle","Press on, press off"]].map(([v,n])=>h("button",{class:(act.mode||"momentary")===v?"on":"",onclick:()=>{act.mode=v;setAct(act)}},n))));
   if(type==="note") out.push(h("div",{class:"ft"},h("label",{},"Note",numIn(act.note,{min:0,max:127},v=>set("note",v))),h("label",{},"Velocity",numIn(act.velocity??100,{min:1,max:127},v=>set("velocity",v))),h("span",{},"60 is middle C")));
   if(type==="program_change") out.push(h("div",{class:"ft"},h("label",{},"Program",numIn(act.program,{min:0,max:127},v=>set("program",v)))));
-  if(type==="cc"||type==="note"||type==="program_change")
-    out.push(h("div",{class:"ft"},h("label",{},"Channel",numIn(act.channel,{min:1,max:16,empty:true,ph:String(profile.midi_channel)},v=>set("channel",v))),h("span",{},"empty: the profile's channel")));
   return out;
 }
-async function askLayerName(){
-  const r=await ask({title:"New layer",fields:[{key:"name",label:"Name",value:"",ph:"Volume"}],ok:"Create"});
-  const n=r&&r.name.trim(); if(n&&!pendingLayers.includes(n)) pendingLayers.push(n);
-  return n||null;
-}
-function moreSection(key,c,x,v,t){
-  const out=[h("button",{class:"more"+(moreOpen?" open":""),onclick:()=>{moreOpen=!moreOpen;renderPanel()}},
-    isButton(c)?"More: copy from another button, clear":"More: channel, 14-bit, fine-tuning, copy from another control")];
-  if(!moreOpen) return out;
-  const o=v.outputs[clamp(outIdx,0,Math.max(0,v.outputs.length-1))];
-  if(o&&!isButton(c)){
-    out.push(h("div",{class:"ft"},h("label",{},"Channel",numIn(o.channel,{min:1,max:16,empty:true,ph:String(profile.midi_channel)},n=>{setField(o,"channel",n);commit()})),h("span",{},"empty: the profile's channel")));
-    if(o.type==="cc") out.push(h("div",{class:"ft"},h("label",{},h("input",{type:"checkbox",checked:o.bits===14,disabled:o.cc>=32,onchange:e=>{o.bits=e.target.checked?14:7;commit()}}),"14-bit, for finer steps"),
-      h("span",{},o.cc>=32?"needs a controller below 32":"")));
-  }
-  if(!viewLayer&&(c.startsWith("slider")||c==="x"||c==="y")){
-    const b=x.b||{},inp=b.input||{jitter:1,low:2,high:253};
-    const si=(k,n)=>{const bb=ensure(key,c);bb.input={...inp,...(bb.input||{}),[k]:n};commit()};
-    out.push(h("div",{class:"lab"},"Fine-tuning"),
-      h("div",{class:"ft"},h("label",{},"Steady",numIn(inp.jitter,{min:0,max:20,title:"Raw steps to ignore, so a resting fader does not flicker"},n=>si("jitter",n))),
-        h("label",{},"Bottom",numIn(inp.low,{min:0,max:254,title:"Raw position (0 to 255) that counts as fully down"},n=>si("low",n))),
-        h("label",{},"Top",numIn(inp.high,{min:1,max:255,title:"Raw position (0 to 255) that counts as fully up"},n=>si("high",n)))),
-      h("div",{class:"note"},"Raw fader steps, 0 to 255. “Steady” stops a resting fader from flickering."));
-  }
-  const btn=isButton(c),others=[];
-  for(const m of profile.modules) for(const n of CONTROLS[m.type]||[]){
-    const k=m.type+":"+(m.index||0); if(k===key&&n===c||isButton(n)!==btn) continue;
-    const w=view(k,n); if(w.outputs.length||w.action) others.push([k+"/"+n,`${w.label||controlName(m.type,n)} (${btn?actDesc(w.action):outDesc(w.outputs)})`]);
-  }
-  if(others.length) out.push(h("div",{class:"sendrow"},selIn("",[["","Copy from another control…"],...others],val=>{
-    if(!val) return; const[k,n]=val.split("/"),w=view(k,n),tg=t();
-    if(btn) setField(tg,"action",w.action&&clone(w.action)); else tg.outputs=clone(w.outputs);
-    outIdx=0;commit(true)},"grow")));
-  if(x.b&&!viewLayer) out.push(h("button",{class:"addlink danger",onclick:()=>{delete x.pm.controls[c];commit(true)}},"Clear this control"));
-  return out;
-}
-
 /* ---------- dialogs ---------- */
 function ask({title,text,fields=[],ok="OK",danger}){
   return new Promise(res=>{
@@ -936,12 +838,12 @@ function openMenu(){
   const apps=(profile.apps||[]).join(", ");
   $("#menu").replaceChildren(
     h("div",{class:"grp"},h("div",{class:"h"},"Profiles"),...profiles.map(p=>h("button",{class:"mi"+(p.file===file?" cur":""),onclick:()=>{closeOverlay();if(p.file!==file)activate(p.file)}},
-      h("span",{class:"ck"},p.file===file?"✓":""),p.file===file?profile.name:p.name,appTag(p.file===file?profile:p)?h("span",{class:"app"},appTag(p.file===file?profile:p)):null))),
-    h("div",{class:"grp"},act("+","New profile from this desk",newProfile),act("⧉","Save a copy as…",copyProfile),act("✎","Rename",renameProfile)),
+      h("span",{class:"ck"},p.file===file?"✓":""),p.file===file&&logoUrl(profile.logo)?h("img",{src:logoUrl(profile.logo),alt:""}):null,p.file===file?profile.name:p.name,appTag(p.file===file?profile:p)?h("span",{class:"app"},appTag(p.file===file?profile:p)):null))),
+    h("div",{class:"grp"},act("+","New profile from this desk",newProfile),act("⧉","Save a copy as…",copyProfile),act("✎","Rename",renameProfile),act("◧","Logo…",chooseLogo,null,"Shown on the Core's display with the profile's name")),
     h("div",{class:"grp"},
       act("◎",apps?"Used when "+appTag(profile)+" is in front":"Use with a program…",programs,null,apps?apps+(settings.follow_apps?"":" · switching is off"):"Bring this profile up when that program is in front"),
       act("⇪","Install in Cubase MIDI Remote",cubase,null,"Shows these controls in Cubase, ready to map"),
-      act("⚙","Profile options",profileOptions,null,`Channel ${profile.midi_channel} · pickup ${profile.pickup===false?"off":"on"} · sent by ${routeName(profile.route)}`)),
+      act("⚙","Profile options",profileOptions,null,`Channel ${profile.midi_channel} · sent by ${routeName(profile.route)}`)),
     h("div",{class:"grp"},act("×","Delete profile…",deleteProfile,"danger")));
   $("#scrim").classList.add("open");$("#menu").classList.add("open");$("#profBtn").classList.add("open");
 }
@@ -980,10 +882,9 @@ async function profileOptions(){
   const r=await ask({title:"Profile options",fields:[
     {key:"ch",label:"MIDI channel",type:"number",value:profile.midi_channel,min:1,max:16},
     {key:"route",label:"Who sends the MIDI",type:"select",value:profile.route||"auto",options:[["auto","Whichever fits (recommended)"],["core","The Core, on “Monogram MIDI”"],["computer","The computer, on the “Reprise” port"]],
-      hint:"The Core can send plain controllers by itself. Curves, ranges, several sends at once and pickup need the computer."},
-    {key:"pickup",type:"check",label:"Pickup: after a layer change, wait until a fader reaches the old value",value:profile.pickup!==false}],ok:"Done"});
+      hint:"The Core can send plain controllers by itself. Curves, ranges and several sends at once need the computer."}],ok:"Done"});
   if(!r) return;
-  profile.midi_channel=clamp(+r.ch||1,1,16);profile.route=r.route;profile.pickup=r.pickup;commit(true);
+  profile.midi_channel=clamp(+r.ch||1,1,16);profile.route=r.route;commit(true);
 }
 async function deleteProfile(){
   const other=profiles.find(p=>p.file!==file);
@@ -991,6 +892,63 @@ async function deleteProfile(){
   if(!await ask({title:`Delete “${profile.name}”?`,text:"The profile is removed for good. This cannot be undone.",ok:"Delete",danger:true})) return;
   const gone=file;dirty=false;clearTimeout(saveTimer);
   try{await api("POST","/api/activate",{file:other.file});await api("DELETE","/api/profiles/"+encodeURIComponent(gone));await loadProfiles();await openProfile(other.file)}catch(e){toast(e.message)}
+}
+
+/* ---------- profile logo ---------- */
+const LOGO=80;
+const svgIcon=d=>`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" width="80" height="80" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const ICONS={
+  cube:'<path d="M40 6l29 17v34L40 74 11 57V23z" stroke="#e8423a"/><path d="M11 23l29 17 29-17M40 40v34" stroke="#e8423a"/>',
+  notes:'<path d="M30 58V18l30-7v40"/><circle cx="21" cy="58" r="9" fill="#fff"/><circle cx="51" cy="51" r="9" fill="#fff"/>',
+  wave:'<path d="M8 40h6M22 26v28M32 14v52M42 28v24M52 20v40M62 32v16M72 40h0" stroke="#3fd08a"/>',
+  faders:'<path d="M18 10v60M40 10v60M62 10v60" stroke="#8b909a"/><path d="M9 26h18M31 50h18M53 34h18" stroke-width="11"/>',
+  film:'<rect x="9" y="30" width="62" height="40" rx="5" stroke="#ffcc00"/><path d="M9 30l58-16 2 9M24 26l6-10M42 21l6-10" stroke="#ffcc00"/>',
+  play:'<circle cx="40" cy="40" r="32" stroke="#8a6bff"/><path d="M33 26l21 14-21 14z" fill="#8a6bff" stroke="#8a6bff"/>',
+  camera:'<rect x="8" y="24" width="64" height="44" rx="7" stroke="#00a2ff"/><path d="M28 24l5-10h14l5 10" stroke="#00a2ff"/><circle cx="40" cy="46" r="12" stroke="#00a2ff"/>',
+  pen:'<path d="M14 66l6-22 34-34 16 16-34 34zM46 18l16 16" stroke="#ff4f9a"/>'};
+const b64=bytes=>{let t="";for(let i=0;i<bytes.length;i+=8192)t+=String.fromCharCode.apply(null,bytes.subarray(i,i+8192));return btoa(t)};
+const logoCache=new Map();
+function logoUrl(logo){
+  if(!logo||!logo.rgba) return null;
+  let u=logoCache.get(logo.rgba);
+  if(!u){
+    try{
+      const raw=atob(logo.rgba),n=logo.size,cv=h("canvas",{width:n,height:n}),g=cv.getContext("2d"),im=g.createImageData(n,n);
+      for(let i=0;i<raw.length&&i<im.data.length;i++)im.data[i]=raw.charCodeAt(i);
+      g.putImageData(im,0,0);u=cv.toDataURL();
+    }catch{u=""}
+    if(logoCache.size>40) logoCache.clear();
+    logoCache.set(logo.rgba,u);
+  }
+  return u||null;
+}
+/* any picture, fitted into the square the Core shows */
+function toLogo(src){
+  return new Promise((res,rej)=>{
+    const im=new Image();
+    im.onload=()=>{
+      const cv=h("canvas",{width:LOGO,height:LOGO}),g=cv.getContext("2d"),w=im.naturalWidth||LOGO,hh=im.naturalHeight||LOGO,k=Math.min(LOGO/w,LOGO/hh);
+      g.imageSmoothingQuality="high";g.drawImage(im,(LOGO-w*k)/2,(LOGO-hh*k)/2,w*k,hh*k);
+      res({size:LOGO,rgba:b64(g.getImageData(0,0,LOGO,LOGO).data)});
+    };
+    im.onerror=()=>rej(new Error("That file is not a picture Reprise can read."));
+    im.src=src;
+  });
+}
+const iconLogo=name=>toLogo("data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svgIcon(ICONS[name])));
+function chooseLogo(){
+  const d=$("#dlg");
+  const use=async make=>{try{const l=await make();if(l)profile.logo=l;else delete profile.logo;d.close();commit(true)}catch(e){toast(e.message)}};
+  const file=h("input",{type:"file",accept:"image/*",hidden:true,onchange:e=>{const f=e.target.files[0];if(!f)return;const u=URL.createObjectURL(f);use(()=>toLogo(u).finally(()=>URL.revokeObjectURL(u)))}});
+  d.replaceChildren(h("form",{onsubmit:e=>e.preventDefault()},
+    h("h2",{},"Logo for “"+profile.name+"”"),
+    h("div",{class:"note"},"Shown on the Core's display above the profile's name, so you can see at a glance which profile is on."),
+    h("div",{class:"icons"},...Object.keys(ICONS).map(n=>h("button",{type:"button",title:n,html:svgIcon(ICONS[n]),onclick:()=>use(()=>iconLogo(n))}))),
+    file,
+    h("div",{class:"btns"},h("button",{type:"button",class:"act quiet",onclick:()=>use(()=>null)},"No logo"),
+      h("button",{type:"button",class:"act quiet",onclick:()=>file.click()},"Your own picture…"),
+      h("button",{type:"button",class:"act",onclick:()=>d.close()},"Close"))));
+  d.oncancel=null;d.showModal();
 }
 
 /* ---------- settings and activity ---------- */
@@ -1071,7 +1029,6 @@ window.addEventListener("beforeunload",()=>{if(dirty&&profile)fetch("/api/profil
   try{
     await loadProfiles();
     live=await api("GET","/api/state");
-    viewLayer=liveLayer=live.layer||null;
     await openProfile(live.active||profiles[0].file);
   }catch(e){toast(e.message)}
   poll();

@@ -7,7 +7,7 @@
 use std::collections::HashMap;
 
 use crate::firmware;
-use crate::layout::{read_controls, ControlValue, Layout};
+use crate::layout::{read_controls, ControlValue, Layout, ModuleKind};
 use crate::profile::{module_kind, parse_color, ButtonAction, ButtonMode, Output, Profile, Route};
 use crate::protocol::{HostMsg, InputEvent, LED_COMMIT, LED_KEY_MODULE, LED_KEY_SUBMODULE};
 use crate::shaping::JitterFilter;
@@ -19,8 +19,17 @@ pub enum EngineEvent {
     Midi(Vec<u8>),
     /// A command for the Core (LED colours).
     Device(HostMsg),
-    /// The active layer changed; `None` is the base profile.
-    LayerChanged(Option<String>),
+    /// A button asked for another profile.
+    SwitchProfile(ProfileTarget),
+}
+
+/// Which profile a button asks for.
+#[derive(Debug, Clone, PartialEq)]
+pub enum ProfileTarget {
+    Next,
+    Previous,
+    /// The profile kept in this file.
+    File(String),
 }
 
 /// One control's live state.
@@ -48,14 +57,10 @@ struct ControlState {
 struct OutputState {
     /// The value last sent.
     last: Option<u16>,
-    /// Waiting for the fader to pass `last` before sending again.
-    waiting: bool,
-    /// Where the fader was, in output units, when last looked at while waiting.
-    approach: Option<u16>,
 }
 
 type ControlKey = (u8, &'static str);
-type OutputKey = (u8, &'static str, String, usize);
+type OutputKey = (u8, &'static str, usize);
 
 pub struct Engine {
     profile: Profile,
@@ -64,7 +69,6 @@ pub struct Engine {
     layout: Layout,
     /// Local module id to index into `profile.modules`.
     bound: HashMap<u8, usize>,
-    layer: Option<String>,
     controls: HashMap<ControlKey, ControlState>,
     outputs: HashMap<OutputKey, OutputState>,
 }
@@ -100,14 +104,6 @@ pub fn output_value(output: &Output, x: f32) -> u16 {
             let scale = if bend >= 0.0 { 8191.0 } else { 8192.0 };
             (8192.0 + bend * scale).round().clamp(0.0, 16383.0) as u16
         }
-    }
-}
-
-/// How close a fader must be to the last sent value to take over at once.
-fn pickup_tolerance(output: &Output) -> u16 {
-    match output {
-        Output::Cc { bits: 14, .. } | Output::PitchBend { .. } => 2 * 129,
-        _ => 2,
     }
 }
 
@@ -155,7 +151,6 @@ impl Engine {
             profile,
             layout: Layout::default(),
             bound: HashMap::new(),
-            layer: None,
             controls: HashMap::new(),
             outputs: HashMap::new(),
         }
@@ -163,10 +158,6 @@ impl Engine {
 
     pub fn profile(&self) -> &Profile {
         &self.profile
-    }
-
-    pub fn layer(&self) -> Option<&str> {
-        self.layer.as_deref()
     }
 
     /// Where the MIDI is produced: `Route::Core` or `Route::Computer`.
@@ -189,12 +180,9 @@ impl Engine {
                 let state = self.controls.get(&(id, name));
                 let position = state.and_then(|s| s.position);
                 let values = match (module.controls.get(name), position) {
-                    (Some(binding), Some(x)) => binding
-                        .active(self.layer.as_deref())
-                        .outputs
-                        .iter()
-                        .map(|output| output_value(output, x))
-                        .collect(),
+                    (Some(binding), Some(x)) => {
+                        binding.outputs.iter().map(|output| output_value(output, x)).collect()
+                    }
                     _ => Vec::new(),
                 };
                 out.push(ControlSnapshot {
@@ -236,18 +224,13 @@ impl Engine {
     /// Replaces the profile and forgets all sent values.
     pub fn set_profile(&mut self, profile: Profile) -> Vec<EngineEvent> {
         self.route = profile.resolved_route();
-        // An edit to the profile should not throw the user out of the layer
-        // they are working in.
-        if !self.layer.as_ref().is_some_and(|l| profile.layer_names().contains(l)) {
-            self.layer = None;
-        }
         self.profile = profile;
         self.outputs.clear();
         for state in self.controls.values_mut() {
             state.toggled = false;
         }
         self.bind();
-        let mut out = vec![EngineEvent::LayerChanged(self.layer.clone())];
+        let mut out = Vec::new();
         self.push_actions(&mut out);
         self.push_colors(&mut out);
         out
@@ -271,13 +254,13 @@ impl Engine {
                 let Some(binding) = module.controls.get(name) else {
                     continue;
                 };
-                let active = binding.active(self.layer.as_deref());
                 let channel = self.profile.midi_channel;
-                let outputs = active.outputs.iter().filter_map(|output| {
+                let outputs = binding.outputs.iter().filter_map(|output| {
                     firmware::output_config(kind, name, output, binding.input.as_ref(), channel).ok()
                 });
-                let action = active
+                let action = binding
                     .action
+                    .as_ref()
                     .and_then(|a| firmware::action_config(kind, name, a, channel).ok().flatten());
                 for config in outputs.chain(action) {
                     out.push(EngineEvent::Device(HostMsg::AddAction { id: id as u32, config }));
@@ -301,15 +284,37 @@ impl Engine {
         let Some(kind) = self.layout.module(event.id).map(|m| m.kind) else {
             return out;
         };
-        let Some(&module_index) = self.bound.get(&event.id) else {
+        let bound = self.bound.get(&event.id).copied();
+        // The Core's own buttons step through the profiles unless the
+        // profile gives them something else to do.
+        if kind == ModuleKind::Core && !noop {
+            for (name, value) in read_controls(kind, &event.v) {
+                let ControlValue::Pressed(pressed) = value else { continue };
+                let assigned = bound
+                    .and_then(|i| self.profile.modules[i].controls.get(name))
+                    .is_some_and(|b| b.action.is_some());
+                if assigned {
+                    continue;
+                }
+                let state = self.controls.entry((event.id, name)).or_default();
+                let was = std::mem::replace(&mut state.pressed, pressed);
+                if pressed && !was {
+                    out.push(EngineEvent::SwitchProfile(if name == "button1" {
+                        ProfileTarget::Previous
+                    } else {
+                        ProfileTarget::Next
+                    }));
+                }
+            }
+        }
+        let Some(module_index) = bound else {
             return out;
         };
-        let mut next_layer: Option<Option<String>> = None;
 
         {
-            let Engine { profile, controls, outputs, layer, route, .. } = self;
+            let Engine { profile, controls, outputs, route, .. } = self;
             // On the Core route the firmware sends the MIDI; the computer
-            // only follows positions and handles layer buttons.
+            // only follows positions and handles profile buttons.
             let computer = *route == Route::Computer;
             let module = &profile.modules[module_index];
             for (name, value) in read_controls(kind, &event.v) {
@@ -317,7 +322,6 @@ impl Engine {
                     continue;
                 };
                 let state = controls.entry((event.id, name)).or_default();
-                let active = binding.active(layer.as_deref());
 
                 let moved_to = match value {
                     ControlValue::Position(raw) => {
@@ -344,20 +348,9 @@ impl Engine {
                     ControlValue::Pressed(pressed) => {
                         let was = std::mem::replace(&mut state.pressed, pressed);
                         if !noop && was != pressed {
-                            let layer_action = matches!(
-                                active.action,
-                                Some(ButtonAction::ToggleLayer { .. } | ButtonAction::HoldLayer { .. })
-                            );
-                            if let Some(action) = active.action.filter(|_| computer || layer_action) {
-                                button_action(
-                                    action,
-                                    pressed,
-                                    state,
-                                    layer.as_deref(),
-                                    profile.midi_channel,
-                                    &mut next_layer,
-                                    &mut out,
-                                );
+                            let action = binding.action.as_ref();
+                            if let Some(action) = action.filter(|a| computer || a.switches_profile()) {
+                                button_action(action, pressed, state, profile.midi_channel, &mut out);
                             }
                         }
                         None
@@ -369,23 +362,9 @@ impl Engine {
                 if !computer {
                     continue;
                 }
-                for (i, output) in active.outputs.iter().enumerate() {
+                for (i, output) in binding.outputs.iter().enumerate() {
                     let value = output_value(output, x);
-                    let st = outputs.entry((event.id, name, active.layer.to_owned(), i)).or_default();
-                    if st.waiting {
-                        let target = st.last.unwrap_or(value);
-                        let reached = match st.approach {
-                            Some(prev) => {
-                                (prev <= target && value >= target) || (prev >= target && value <= target)
-                            }
-                            None => value == target,
-                        };
-                        st.approach = Some(value);
-                        if !reached {
-                            continue;
-                        }
-                        st.waiting = false;
-                    }
+                    let st = outputs.entry((event.id, name, i)).or_default();
                     if st.last != Some(value) {
                         output_midi(output, value, st.last, profile.midi_channel, &mut out);
                         st.last = Some(value);
@@ -393,50 +372,10 @@ impl Engine {
                 }
             }
         }
-
-        if let Some(layer) = next_layer {
-            self.set_layer(layer, &mut out);
-        }
         out
     }
 
-    /// Switches the active layer and arms pickup for the controls it changes.
-    pub fn set_layer(&mut self, new: Option<String>, out: &mut Vec<EngineEvent>) {
-        if self.layer == new {
-            return;
-        }
-        let old = std::mem::replace(&mut self.layer, new.clone());
-        for (&id, &module_index) in &self.bound {
-            let module = &self.profile.modules[module_index];
-            for name in module_kind(&module.kind).control_names().iter().copied() {
-                let Some(binding) = module.controls.get(name) else {
-                    continue;
-                };
-                let after = binding.active(new.as_deref());
-                if binding.active(old.as_deref()).layer == after.layer {
-                    continue;
-                }
-                let position = self.controls.get(&(id, name)).and_then(|c| c.position);
-                for (i, output) in after.outputs.iter().enumerate() {
-                    let st = self.outputs.entry((id, name, after.layer.to_owned(), i)).or_default();
-                    let now = position.map(|x| output_value(output, x));
-                    st.approach = now;
-                    st.waiting = match (self.profile.pickup, st.last, now) {
-                        (true, Some(target), Some(now)) => now.abs_diff(target) > pickup_tolerance(output),
-                        (true, Some(_), None) => true,
-                        _ => false,
-                    };
-                }
-            }
-        }
-        out.push(EngineEvent::LayerChanged(new));
-        if self.route == Route::Core {
-            self.push_actions(out);
-        }
-        self.push_colors(out);
-    }
-
-    /// LED commands for every bound module, for the active layer.
+    /// LED commands for every bound module.
     fn push_colors(&self, out: &mut Vec<EngineEvent>) {
         let mut ids: Vec<(&u8, &usize)> = self.bound.iter().collect();
         ids.sort();
@@ -448,7 +387,7 @@ impl Engine {
                 module
                     .controls
                     .get(name)
-                    .and_then(|c| c.active(self.layer.as_deref()).color)
+                    .and_then(|c| c.color.as_deref())
                     .or(module.color.as_deref())
                     .and_then(|text| parse_color(text).ok())
             };
@@ -486,22 +425,18 @@ fn button_action(
     action: &ButtonAction,
     pressed: bool,
     state: &mut ControlState,
-    layer: Option<&str>,
     default_channel: u8,
-    next_layer: &mut Option<Option<String>>,
     out: &mut Vec<EngineEvent>,
 ) {
     match action {
-        ButtonAction::ToggleLayer { layer: target } => {
+        ButtonAction::NextProfile | ButtonAction::PreviousProfile | ButtonAction::Profile { .. } => {
             if pressed {
-                *next_layer = Some(if layer == Some(target.as_str()) { None } else { Some(target.clone()) });
-            }
-        }
-        ButtonAction::HoldLayer { layer: target } => {
-            if pressed {
-                *next_layer = Some(Some(target.clone()));
-            } else if layer == Some(target.as_str()) {
-                *next_layer = Some(None);
+                out.push(EngineEvent::SwitchProfile(match action {
+                    ButtonAction::NextProfile => ProfileTarget::Next,
+                    ButtonAction::PreviousProfile => ProfileTarget::Previous,
+                    ButtonAction::Profile { file } => ProfileTarget::File(file.clone()),
+                    _ => unreachable!(),
+                }));
             }
         }
         ButtonAction::Cc { cc, channel, on, off, mode } => {
@@ -679,46 +614,28 @@ mod tests {
     }
 
     #[test]
-    fn builtin_profile_swaps_fader_three_with_core_button_one() {
-        let mut e = computer(Profile::builtin());
-        e.handle_input(&faders(0, 0, 0), true);
+    fn core_buttons_step_through_profiles_unless_assigned() {
+        let mut e = Engine::new(Profile::builtin());
+        e.set_layout(layout());
         e.handle_input(&core(0), true);
+        assert_eq!(
+            e.handle_input(&core(1), false),
+            vec![EngineEvent::SwitchProfile(ProfileTarget::Previous)]
+        );
+        assert!(e.handle_input(&core(0), false).is_empty());
+        assert_eq!(e.handle_input(&core(2), false), vec![EngineEvent::SwitchProfile(ProfileTarget::Next)]);
 
-        assert_eq!(midi(&e.handle_input(&faders(0, 0, 200), false)), vec![vec![0xB0, 21, 100]]);
-
-        let events = e.handle_input(&core(1), false);
-        assert!(events.contains(&EngineEvent::LayerChanged(Some("volume".into()))));
-        e.handle_input(&core(0), false);
-        assert_eq!(e.layer(), Some("volume"));
-
-        // Volume was never sent, so the fader takes over at once.
-        assert_eq!(midi(&e.handle_input(&faders(0, 0, 100), false)), vec![vec![0xB0, 7, 50]]);
-        // The other faders are untouched by the layer.
-        assert_eq!(midi(&e.handle_input(&faders(128, 0, 100), false)), vec![vec![0xB0, 1, 64]]);
-
-        e.handle_input(&core(1), false);
-        e.handle_input(&core(0), false);
-        assert_eq!(e.layer(), None);
-
-        // Vibrato was left at 100; the fader now sits at 50 and must reach
-        // 100 before it sends again.
-        assert!(midi(&e.handle_input(&faders(128, 0, 150), false)).is_empty());
-        assert_eq!(midi(&e.handle_input(&faders(128, 0, 204), false)), vec![vec![0xB0, 21, 102]]);
-        assert_eq!(midi(&e.handle_input(&faders(128, 0, 180), false)), vec![vec![0xB0, 21, 90]]);
-    }
-
-    #[test]
-    fn pickup_can_be_switched_off() {
-        let mut profile = Profile::builtin();
-        profile.pickup = false;
-        let mut e = computer(profile);
-        e.handle_input(&faders(0, 0, 0), true);
-        e.handle_input(&faders(0, 0, 200), false);
-        e.handle_input(&core(1), false);
-        e.handle_input(&faders(0, 0, 100), false);
-        e.handle_input(&core(0), false);
-        e.handle_input(&core(1), false);
-        assert_eq!(midi(&e.handle_input(&faders(0, 0, 150), false)), vec![vec![0xB0, 21, 75]]);
+        let mut e = engine(
+            r#"{"name":"t","modules":[{"type":"core","controls":{
+            "button1":{"action":{"type":"profile","file":"video.json"}},
+            "button2":{"action":{"type":"note","note":60}}}}]}"#,
+        );
+        e.handle_input(&core(0), true);
+        assert_eq!(
+            e.handle_input(&core(1), false),
+            vec![EngineEvent::SwitchProfile(ProfileTarget::File("video.json".into()))]
+        );
+        assert_eq!(midi(&e.handle_input(&core(2), false)), vec![vec![0x90, 60, 100]]);
     }
 
     #[test]
@@ -737,7 +654,7 @@ mod tests {
     }
 
     #[test]
-    fn layout_brings_led_colours_and_layers_change_them() {
+    fn layout_brings_led_colours() {
         let mut e = Engine::new(Profile::builtin());
         let events = e.set_layout(layout());
         let leds: Vec<&HostMsg> = events
@@ -751,13 +668,6 @@ mod tests {
         assert_eq!(leds.len(), 4);
         assert_eq!(leds[0], &HostMsg::SetModule { id: 1, key: LED_KEY_SUBMODULE, value: 0xFF | 0x6A << 8 });
         assert_eq!(leds[3], &HostMsg::SetModule { id: 1, key: LED_KEY_SUBMODULE, value: LED_COMMIT });
-
-        let events = e.handle_input(&core(1), false);
-        assert!(events.contains(&EngineEvent::Device(HostMsg::SetModule {
-            id: 1,
-            key: LED_KEY_SUBMODULE,
-            value: 0xFF_FFFF | 2 << 24
-        })));
     }
 
     fn actions(events: &[EngineEvent]) -> Vec<HostMsg> {
@@ -790,15 +700,6 @@ mod tests {
 
         e.handle_input(&faders(0, 0, 0), true);
         assert!(midi(&e.handle_input(&faders(200, 0, 0), false)).is_empty());
-
-        // The layer button reprograms fader 3 from vibrato to volume.
-        let events = e.handle_input(&core(1), false);
-        assert_eq!(e.layer(), Some("volume"));
-        assert!(
-            actions(&events).contains(&HostMsg::AddAction { id: 1, config: [1, 3, 0, 4, 7, 0, 0, 0, 0, 0] })
-        );
-        assert!(!actions(&events)
-            .contains(&HostMsg::AddAction { id: 1, config: [1, 3, 0, 4, 21, 0, 0, 0, 0, 0] }));
     }
 
     #[test]

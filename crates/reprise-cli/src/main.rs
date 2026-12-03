@@ -285,10 +285,6 @@ fn monitor(port: Option<String>, seconds: Option<u64>) -> Result<()> {
 fn check(path: &std::path::Path) -> Result<()> {
     let profile = Profile::load(path)?;
     println!("\"{}\" is valid: {} module(s)", profile.name, profile.modules.len());
-    let layers = profile.layer_names();
-    if !layers.is_empty() {
-        println!("Layers: {}", layers.join(", "));
-    }
     Ok(())
 }
 
@@ -427,10 +423,9 @@ fn dispatch(
                     device.send(message);
                 }
             }
-            EngineEvent::LayerChanged(layer) => match layer {
-                Some(name) => println!("Layer: {name}"),
-                None => println!("Layer: base"),
-            },
+            EngineEvent::SwitchProfile(_) => {
+                println!("A button asked for another profile; the Reprise app does that, this tool runs one.")
+            }
         }
     }
     Ok(())

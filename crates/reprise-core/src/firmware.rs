@@ -90,14 +90,14 @@ pub fn output_config(
 }
 
 /// The firmware action for a button, `None` for actions the computer keeps
-/// (layers), or why there is none.
+/// (switching profiles), or why there is none.
 pub fn action_config(
     kind: ModuleKind,
     control: &str,
     action: &ButtonAction,
     default_channel: u8,
 ) -> Result<Option<ActionConfig>, String> {
-    if matches!(action, ButtonAction::ToggleLayer { .. } | ButtonAction::HoldLayer { .. }) {
+    if action.switches_profile() {
         return Ok(None);
     }
     let Some(source) = button_source(kind, control) else {
@@ -129,7 +129,9 @@ pub fn action_config(
             config[3] = STYLE_PROGRAM_CHANGE;
             config[4] = *program;
         }
-        ButtonAction::ToggleLayer { .. } | ButtonAction::HoldLayer { .. } => unreachable!(),
+        ButtonAction::NextProfile | ButtonAction::PreviousProfile | ButtonAction::Profile { .. } => {
+            unreachable!()
+        }
     }
     Ok(Some(config))
 }
@@ -179,8 +181,8 @@ mod tests {
     }
 
     #[test]
-    fn layer_buttons_stay_on_the_computer() {
-        let action = ButtonAction::ToggleLayer { layer: "x".into() };
+    fn profile_buttons_stay_on_the_computer() {
+        let action = ButtonAction::NextProfile;
         assert_eq!(action_config(ModuleKind::Core, "button1", &action, 1), Ok(None));
     }
 }

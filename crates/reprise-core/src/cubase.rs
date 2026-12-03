@@ -69,18 +69,10 @@ fn control_elements(
             ModuleKind::Slider | ModuleKind::Slider3x => "Fader",
             _ => "Button",
         };
-        let layers = std::iter::once(None).chain(control.layers.keys().map(|k| Some(k.as_str())));
-        for layer in layers {
-            let active = control.active(layer);
-            let label = {
-                let base = active.label.map_or_else(|| name.to_string(), str::to_owned);
-                match layer {
-                    Some(l) if active.layer == l => format!("{base} ({l})"),
-                    _ => base,
-                }
-            };
+        {
+            let label = control.label.clone().unwrap_or_else(|| name.to_string());
             let mut bindings = Vec::new();
-            for output in active.outputs {
+            for output in &control.outputs {
                 bindings.push(match output {
                     Output::Cc { cc, channel, bits, .. } => {
                         Binding::Cc { channel: ch(*channel), cc: *cc, fine: *bits == 14 }
@@ -90,7 +82,7 @@ fn control_elements(
                     Output::ChannelPressure { .. } => continue,
                 });
             }
-            match active.action {
+            match control.action.as_ref() {
                 Some(ButtonAction::Cc { cc, channel, .. }) => {
                     bindings.push(Binding::Cc { channel: ch(*channel), cc: *cc, fine: false })
                 }
@@ -179,18 +171,17 @@ mod tests {
     use super::*;
 
     #[test]
-    fn builtin_profile_exports_four_faders_on_the_core_port() {
+    fn builtin_profile_exports_three_faders_on_the_core_port() {
         let p = Profile::builtin();
         let port = port_name(&p, "Reprise");
         assert_eq!(port, "Monogram MIDI");
         let js = script(&p, &port);
         assert!(js.contains("require('midiremote_api_v1')"));
         assert!(js.contains(".expectInputNameContains(\"Monogram MIDI\")"));
-        assert_eq!(js.matches("surface.makeFader").count(), 4, "{js}");
+        assert_eq!(js.matches("surface.makeFader").count(), 3, "{js}");
         assert!(js.contains("bindToControlChange(0, 1)"));
-        assert!(js.contains("bindToControlChange(0, 7)"));
-        assert!(js.contains("// Volume (volume)"));
-        // Layer buttons are handled by Reprise, not Cubase.
+        assert!(js.contains("bindToControlChange(0, 21)"));
+        assert!(js.contains("// Vibrato"));
         assert_eq!(js.matches("surface.makeButton").count(), 0);
     }
 

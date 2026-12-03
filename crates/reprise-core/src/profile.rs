@@ -7,8 +7,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::shaping::{Curve, InputConditioning};
 
-/// The built-in profile for riding expression with three faders.
-pub const DEFAULT_PROFILE_JSON: &str = include_str!("../../../profiles/expression.json");
+/// The built-in starter profile: three faders for expression in Cubase.
+pub const DEFAULT_PROFILE_JSON: &str = include_str!("../../../profiles/cubase.json");
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -17,10 +17,12 @@ pub struct Profile {
     /// MIDI channel (1 to 16) for outputs that do not name one.
     #[serde(default = "default_channel")]
     pub midi_channel: u8,
-    /// After a layer change, an output waits until its fader passes the value
-    /// it last sent, so the value does not jump.
-    #[serde(default = "default_true")]
-    pub pickup: bool,
+    /// Read from older files and dropped.
+    #[serde(default, skip_serializing, rename = "pickup")]
+    old_pickup: Legacy,
+    /// The picture shown on the Core's display with the profile's name.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub logo: Option<Logo>,
     /// Where the MIDI is produced.
     #[serde(default)]
     pub route: Route,
@@ -73,11 +75,11 @@ pub struct ControlBinding {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub outputs: Vec<Output>,
     /// What a button does.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "action_or_legacy")]
     pub action: Option<ButtonAction>,
-    /// Replacements for this control while a named layer is active.
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    pub layers: BTreeMap<String, Assignment>,
+    /// Read from older files and dropped.
+    #[serde(default, skip_serializing, rename = "layers")]
+    old_layers: Legacy,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub input: Option<InputConditioning>,
     /// For dials: share of the full range covered by one tick.
@@ -85,52 +87,77 @@ pub struct ControlBinding {
     pub tick_size: Option<f32>,
 }
 
-/// What a control does while one layer is active.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+/// Something older files carried that is no longer used. Reads anything,
+/// writes nothing.
+#[derive(Debug, Clone, Copy, Default)]
+struct Legacy;
+
+impl PartialEq for Legacy {
+    fn eq(&self, _: &Self) -> bool {
+        true
+    }
+}
+
+impl<'de> Deserialize<'de> for Legacy {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        serde::de::IgnoredAny::deserialize(d).map(|_| Legacy)
+    }
+}
+
+/// Reads a button action; the layer actions of older files read as none.
+fn action_or_legacy<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<ButtonAction>, D::Error> {
+    let Some(value) = Option::<serde_json::Value>::deserialize(d)? else {
+        return Ok(None);
+    };
+    if matches!(value.get("type").and_then(|t| t.as_str()), Some("toggle_layer" | "hold_layer")) {
+        return Ok(None);
+    }
+    serde_json::from_value(value).map(Some).map_err(serde::de::Error::custom)
+}
+
+/// A small square picture: `size` pixels each way, as base64 of RGBA bytes.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct Assignment {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub label: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub color: Option<String>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub outputs: Vec<Output>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub action: Option<ButtonAction>,
+pub struct Logo {
+    pub size: u16,
+    pub rgba: String,
 }
 
-/// A control's assignment as it applies right now.
-#[derive(Debug, Clone, Copy)]
-pub struct Active<'a> {
-    /// Name of the layer the assignment comes from; empty for the base.
-    pub layer: &'a str,
-    pub label: Option<&'a str>,
-    pub color: Option<&'a str>,
-    pub outputs: &'a [Output],
-    pub action: Option<&'a ButtonAction>,
-}
-
-impl ControlBinding {
-    /// The assignment in force with the given layer active. A layer that
-    /// does not mention this control leaves the base assignment in place.
-    pub fn active<'a>(&'a self, layer: Option<&'a str>) -> Active<'a> {
-        if let Some((name, a)) = layer.and_then(|l| self.layers.get_key_value(l)) {
-            return Active {
-                layer: name.as_str(),
-                label: a.label.as_deref().or(self.label.as_deref()),
-                color: a.color.as_deref().or(self.color.as_deref()),
-                outputs: &a.outputs,
-                action: a.action.as_ref(),
-            };
+impl Logo {
+    /// The RGBA bytes, when the picture is well formed.
+    pub fn pixels(&self) -> Result<Vec<u8>> {
+        if !(8..=128).contains(&self.size) {
+            bail!("logo size {} is outside 8 to 128", self.size);
         }
-        Active {
-            layer: "",
-            label: self.label.as_deref(),
-            color: self.color.as_deref(),
-            outputs: &self.outputs,
-            action: self.action.as_ref(),
+        let bytes = base64_decode(&self.rgba).context("logo is not valid base64")?;
+        if bytes.len() != self.size as usize * self.size as usize * 4 {
+            bail!("logo data does not match its size");
+        }
+        Ok(bytes)
+    }
+}
+
+fn base64_decode(text: &str) -> Result<Vec<u8>> {
+    let mut out = Vec::with_capacity(text.len() / 4 * 3);
+    let (mut acc, mut bits) = (0u32, 0u32);
+    for c in text.bytes() {
+        let v = match c {
+            b'A'..=b'Z' => c - b'A',
+            b'a'..=b'z' => c - b'a' + 26,
+            b'0'..=b'9' => c - b'0' + 52,
+            b'+' | b'-' => 62,
+            b'/' | b'_' => 63,
+            b'=' | b'\n' | b'\r' => continue,
+            _ => bail!("unexpected character"),
+        };
+        acc = acc << 6 | v as u32;
+        bits += 6;
+        if bits >= 8 {
+            bits -= 8;
+            out.push((acc >> bits) as u8);
         }
     }
+    Ok(out)
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -195,10 +222,12 @@ pub enum ButtonMode {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
 pub enum ButtonAction {
-    /// Each press switches the named layer on or off.
-    ToggleLayer { layer: String },
-    /// The named layer is active while the button is held.
-    HoldLayer { layer: String },
+    /// Switches to the next profile in the list.
+    NextProfile,
+    /// Switches to the previous profile in the list.
+    PreviousProfile,
+    /// Switches to the profile kept in `file`.
+    Profile { file: String },
     Cc {
         cc: u8,
         #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -226,9 +255,6 @@ pub enum ButtonAction {
 
 fn default_channel() -> u8 {
     1
-}
-fn default_true() -> bool {
-    true
 }
 fn default_max() -> f32 {
     127.0
@@ -310,11 +336,20 @@ impl Output {
 }
 
 impl ButtonAction {
+    /// Whether the action changes the profile instead of sending MIDI.
+    pub fn switches_profile(&self) -> bool {
+        matches!(
+            self,
+            ButtonAction::NextProfile | ButtonAction::PreviousProfile | ButtonAction::Profile { .. }
+        )
+    }
+
     fn validate(&self, place: &str) -> Result<()> {
         match self {
-            ButtonAction::ToggleLayer { layer } | ButtonAction::HoldLayer { layer } => {
-                if layer.is_empty() {
-                    bail!("{place}: layer name is empty");
+            ButtonAction::NextProfile | ButtonAction::PreviousProfile => {}
+            ButtonAction::Profile { file } => {
+                if file.is_empty() {
+                    bail!("{place}: no profile is named");
                 }
             }
             ButtonAction::Cc { cc, channel, on, off, .. } => {
@@ -384,6 +419,9 @@ impl Profile {
 
     fn validate_fields(&self) -> Result<()> {
         check_channel(Some(self.midi_channel), "profile")?;
+        if let Some(logo) = &self.logo {
+            logo.pixels()?;
+        }
         for module in &self.modules {
             let known = ["core", "button", "dial", "slider", "button3x", "dial3x", "slider3x", "orbiter"];
             if !known.contains(&module.kind.as_str()) {
@@ -404,14 +442,6 @@ impl Profile {
                     control.action.as_ref(),
                     &place,
                 )?;
-                for (layer, a) in &control.layers {
-                    validate_assignment(
-                        a.color.as_deref(),
-                        &a.outputs,
-                        a.action.as_ref(),
-                        &format!("{place}, layer {layer}"),
-                    )?;
-                }
                 if let Some(input) = &control.input {
                     if input.high <= input.low {
                         bail!("{place}: input high must be above low");
@@ -429,30 +459,21 @@ impl Profile {
         for module in &self.modules {
             let kind = module_kind(&module.kind);
             for (name, control) in &module.controls {
-                let layers = std::iter::once(None).chain(control.layers.keys().map(Some));
-                for layer in layers {
-                    let active = control.active(layer.map(String::as_str));
-                    let place = match layer {
-                        Some(l) => format!("{} {} {name}, layer {l}", module.kind, module.index),
-                        None => format!("{} {} {name}", module.kind, module.index),
-                    };
-                    for output in active.outputs {
-                        if let Err(why) = crate::firmware::output_config(
-                            kind,
-                            name,
-                            output,
-                            control.input.as_ref(),
-                            self.midi_channel,
-                        ) {
-                            issues.push(format!("{place}: {why}"));
-                        }
+                let place = format!("{} {} {name}", module.kind, module.index);
+                for output in &control.outputs {
+                    if let Err(why) = crate::firmware::output_config(
+                        kind,
+                        name,
+                        output,
+                        control.input.as_ref(),
+                        self.midi_channel,
+                    ) {
+                        issues.push(format!("{place}: {why}"));
                     }
-                    if let Some(action) = active.action {
-                        if let Err(why) =
-                            crate::firmware::action_config(kind, name, action, self.midi_channel)
-                        {
-                            issues.push(format!("{place}: {why}"));
-                        }
+                }
+                if let Some(action) = &control.action {
+                    if let Err(why) = crate::firmware::action_config(kind, name, action, self.midi_channel) {
+                        issues.push(format!("{place}: {why}"));
                     }
                 }
             }
@@ -467,19 +488,6 @@ impl Profile {
             Route::Auto => Route::Computer,
             other => other,
         }
-    }
-
-    /// Every layer name the profile mentions.
-    pub fn layer_names(&self) -> Vec<String> {
-        let mut names: Vec<String> = self
-            .modules
-            .iter()
-            .flat_map(|m| m.controls.values())
-            .flat_map(|c| c.layers.keys().cloned())
-            .collect();
-        names.sort();
-        names.dedup();
-        names
     }
 }
 
@@ -508,7 +516,24 @@ mod tests {
         let p = Profile::builtin();
         assert_eq!(p.midi_channel, 1);
         assert!(p.modules.iter().any(|m| m.kind == "slider3x"));
-        assert_eq!(p.layer_names(), vec!["volume".to_owned()]);
+        assert!(p.logo.as_ref().is_some_and(|l| l.pixels().is_ok()));
+    }
+
+    #[test]
+    fn older_files_with_layers_still_load() {
+        let text = r#"{"name":"x","pickup":true,"modules":[
+            {"type":"slider3x","controls":{"slider3":{"outputs":[{"type":"cc","cc":21}],
+                "layers":{"volume":{"outputs":[{"type":"cc","cc":7}]}}}}},
+            {"type":"core","controls":{"button1":{"action":{"type":"toggle_layer","layer":"volume"}}}}]}"#;
+        let p = Profile::from_json(text).unwrap();
+        assert_eq!(p.modules[1].controls["button1"].action, None);
+        assert!(!serde_json::to_string(&p).unwrap().contains("layer"));
+    }
+
+    #[test]
+    fn a_logo_must_match_its_size() {
+        let text = r#"{"name":"x","logo":{"size":8,"rgba":"AAAA"}}"#;
+        assert!(Profile::from_json(text).is_err());
     }
 
     #[test]
