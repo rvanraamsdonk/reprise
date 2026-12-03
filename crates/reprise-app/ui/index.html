@@ -1083,7 +1083,7 @@ function openMenu(main){
     h("div",{class:"grp"},act("+","New profile from this desk",newProfile),act("⧉","Save a copy as…",copyProfile),act("✎","Rename “"+profile.name+"”",renameProfile),act("×","Delete “"+profile.name+"”…",deleteProfile,"danger")),
     h("div",{class:"grp"},
       act("◎",apps?"Used when "+appTag(profile)+" is in front":"Use with a program…",programs,null,apps?apps+(settings.follow_apps?"":" · switching is off"):"Bring this profile up when that program is in front"),
-      act("⇪","Install in Cubase MIDI Remote",cubase,null,"Shows these controls in Cubase, ready to map"),
+      act("⇪","Install in Cubase MIDI Remote",cubase,null,"To map faders to Cubase itself, not to tracks"),
       act("♪","Profile options",profileOptions,null,`Channel ${profile.midi_channel} · sent by ${routeName(profile.route)}`)),
     h("div",{class:"grp"},act("○","About Reprise",showAbout)));
   $("#scrim").classList.add("open");menu.classList.add("open");$(main?"#menuBtn":"#profBtn").classList.add(main?"lit":"open");
@@ -1132,6 +1132,7 @@ async function programs(){
   if(r.follow!==!!settings.follow_apps) putSettings({follow_apps:r.follow});
 }
 async function cubase(){
+  if(!await ask({title:"Install in Cubase MIDI Remote?",text:"Use this to map the faders to things in Cubase itself, such as the mixer or quick controls. Cubase then keeps this MIDI port for the remote, and the faders no longer reach instrument tracks. For expression and other controllers on a track, do not install it. To undo: disable “Contenu Reprise” in Cubase's MIDI Remote Manager.",ok:"Install"})) return;
   try{await save();const r=await api("POST","/api/cubase/"+encodeURIComponent(file));toast("Installed in "+r.path+". In Cubase, open the MIDI Remote tab and reload scripts.",true)}catch(e){toast(e.message)}
 }
 async function profileOptions(){
